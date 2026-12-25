@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skydive 的鼠标为什么又快又稳 · Analyse</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f8;color:#162b43;font:16px/1.75 -apple-system,BlinkMacSystemFont,sans-serif}main{max-width:950px;margin:auto;padding:46px 24px 70px}h1,h2,p{margin:0 0 14px}h1{font-size:clamp(26px,5vw,40px);letter-spacing:-1px}h2{font-size:21px}section{padding:24px;background:white;border:1px solid #dce3eb;border-radius:14px;margin:24px 0}header,small{color:#52667b;font-size:14px}header{letter-spacing:1px;margin-bottom:10px}a,code{color:#185bb0}code{font-size:14px;overflow-wrap:anywhere}label{display:flex;align-items:center;gap:12px;margin:14px 0}input{flex:1;min-width:40px;accent-color:#087865}output{min-width:80px;text-align:right;font-variant-numeric:tabular-nums}button{font:inherit;cursor:pointer;color:white;background:#175db1;border:0;padding:5px 15px;border-radius:7px}.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:18px 0}strong{display:block;font:600 25px/1.5 Menlo,monospace;color:#087865}.lane{height:6px;background:#e1e9f1;margin:14px 8px 24px;border-radius:4px;position:relative}.dot{position:absolute;left:0;top:-6px;width:18px;height:18px;background:#2268c3;border-radius:50%;transform:translateX(-50%)}.green{background:#087865}.gray{background:#8191a6}.percent{float:right;font-variant-numeric:tabular-nums}details{padding:10px 0;border-top:1px solid #dce3eb}summary{cursor:pointer;font-weight:600}details p{margin:10px 0}footer{font-size:14px;color:#52667b}p:last-child{margin:0}
+</style>
+<main>
+<header>ANALYSE　/　SKYDIVE　·　26.1222.1002638　·　ARM64</header>
+<h1>长距离少花时间，接近目标时减速</h1>
+<p>在本机 Skydive 主程序中，可以追到从移动距离、持续时间、位置插值，到创建 macOS 鼠标事件的路径。这能解释指针的运动手感。模型多久做出下一次决策，需要另行计时。</p>
+<section>
+<h2>同样的距离，要走多久？</h2>
+<label>移动距离<input id="distance" type="range" min="10" max="3600" step="10" value="1800"><output id="points"></output></label>
+<div class="metrics"><div>均衡档<strong id="balanced"></strong></div><div>审慎档<strong id="deliberate"></strong></div><div>显式指定 5200 点/秒<strong id="explicit"></strong></div></div>
+<p id="comparison"></p>
+<small>按本地普通移动推算，距离单位为桌面点。快速档有零时长分支，仍有事件投递和显示延迟。公式为 T = 600 × ln(1 + 距离 / 100) ÷ ln(7) ÷ 速度，单位为秒。均衡档 5200 点/秒，审慎档 2600 点/秒。显式速度使用距离除以速度，程序说明还提到超过 5200 的普通指针移动会立即完成。</small>
+</section>
+<section>
+<h2>同一时刻，光标走了多远？</h2>
+<label>已用时间<input type="range" min="0" max="100" value="50" id="time"><output id="progress"></output></label>
+匀速参照<span class="percent" id="p0"></span><div class="lane"><span class="dot gray"></span></div>
+三次平滑曲线<span class="percent" id="p1"></span><div class="lane"><span class="dot"></span></div>
+指数缓动曲线<span class="percent" id="p2"></span><div class="lane"><span class="dot green"></span></div>
+<button id="play">慢速演示</button>
+<p>三次曲线两端速度为零。指数曲线起步后很快覆盖大部分距离，再放慢速度接近目标。代码中两条路径都存在，具体选择条件未完全还原。</p>
+<small>设 t 为已用时间占比，三次曲线为 t²(3 − 2t)，指数曲线为 [1 − (1 + 7t)e⁻⁷ᵗ] / [1 − 8e⁻⁷]。演示统一拉长到 2 秒，不代表实测帧率。</small>
+</section>
+<section>
+<h2>如何复核</h2>
+<p><a href="build/skydive/Skydive.html">打开 analyse 生成的原始报告</a>，在左侧搜索框粘贴下面的指令地址并按回车。优先核对反汇编，浮点运算在伪代码中会保留为原指令。</p>
+<details open><summary>速度和总用时</summary>
+<p><code>0x100a632cc</code> 和 <code>0x100a63320</code> 分别将 0x1450、0xa28 写入速度说明。<code>0x100acb548</code> 有零时长分支。<code>0x100acb564</code> 到 <code>0x100acb5c4</code> 依次可见 hypot、除 100、log1p、乘 600、除 ln(7)、除速度、乘 1000。另一分支跳过对数变换。<code>0x100abce04</code> 将毫秒换成纳秒后向上取整。</p></details>
+<details open><summary>时间进度与本地鼠标事件</summary>
+<p><code>0x100acba0c</code> 计算经过的时间，随后除以总时长。<code>0x100acba40</code> 和 <code>0x100acba7c</code> 分别计算两条曲线，<code>0x100acbb04</code> 将进度乘到两个方向的位移上。<code>0x100acbc44</code> 跳入 <code>0x100ad19cc</code>，经 Swift 任务切换进入 <code>0x100ad1a84</code>，其中 <code>0x100ad1c64</code> 调用 CGEventCreateMouseEvent。这支持一次定时移动由本机生成中间点。</p>
+<p><code>0x100acbc5c</code> 读取 ContinuousClock，<code>0x100acbc60</code> 至 <code>0x100acbc78</code> 使用 0x1c6bf526340000 作为时间增量。按同函数中 Swift Duration 的阿秒尺度折算为 8 毫秒。这是调度线索，不能当成恒定 125 Hz 或屏幕刷新率。</p></details>
+<details><summary>画面反馈和命令处理的证据边界</summary>
+<p><code>0x1000c019c</code> 使用 SCStreamConfiguration。<code>0x100775908</code> 从像素缓冲池取帧。<code>0x10078468c</code> 引用低延迟码率控制配置，<code>0x1007848a8</code> 至 <code>0x1007848c8</code> 向属性设置函数传入禁止帧重排，<code>0x10078536c</code> 调用 VTSessionSetProperty。<code>0x1007866c0</code> 使用带输出回调的视频编码接口。可确认存在这些实现，无法确认当前会话选用的编码路径、硬件加速是否生效，或它们对总耗时的贡献。</p>
+<p><code>0x100283460</code> 有命令批次校验消息，<code>0x10044915c</code> 有等待新显示帧时释放输入的提示。它们不足以确定每批操作数量或网络往返次数。</p></details>
+</section>
+<footer>本地静态分析 · analyse.py --focus · 扫描 77,213 个函数起点，选取 28 个函数、10,208 条指令。报告未采集屏幕、键鼠输入、网络流量或运行时性能数据。所有用时均为公式推算。</footer>
+</main>
+<script>
+const get=id=>document.getElementById(id), distance=get('distance'), time=get('time');
+function update(){
+  // 以 600 点为校准距离，和相同速率的线性移动比较。
+  const d=Number(distance.value), a=600000*Math.log1p(d/100)/Math.log(7)/5200, c=1000*d/5200;
+  get('points').value=d+' 点';
+  for(const [id,value] of [['balanced',a],['deliberate',a*2],['explicit',c]])get(id).textContent=value.toFixed(1)+' ms';
+  get('comparison').textContent=d===600?'600 点是校准距离，两种用时相等。':'相对显式指定 5200 点/秒，均衡档'+(a<c?'少用':'多用')+Math.abs(a-c).toFixed(1)+' 毫秒。'+(a<c?'距离越长，对数计时的优势越明显。':'短距离多留一点时间，让细小移动更容易看清。');
+}
+function position(){
+  // 只模拟归一化位移，不向系统投递任何输入。
+  const t=time.value/100;get('progress').value=time.value+'%';
+  const positions=[t,t*t*(3-2*t),(1-(1+7*t)*Math.exp(-7*t))/(1-8*Math.exp(-7))];
+  document.querySelectorAll('.dot').forEach((dot,i)=>{
+    const pct=(100*positions[i]).toFixed(1)+'%';
+    dot.style.left=pct;get('p'+i).textContent=pct;
+  });
+}
+let handle;
+distance.oninput=update;
+time.oninput=()=>{cancelAnimationFrame(handle);position()};
+get('play').onclick=()=>{
+  cancelAnimationFrame(handle);
+  const start=performance.now();
+  function tick(now){
+    time.value=Math.min(100,(now-start)/20);
+    position();
+    if(now-start<2000)handle=requestAnimationFrame(tick);
+  }
+  handle=requestAnimationFrame(tick);
+};
+update();position();
+</script>
+</html>
