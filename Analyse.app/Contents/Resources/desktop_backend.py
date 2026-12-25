@@ -9,8 +9,10 @@ import tempfile
 from array import array
 from collections import defaultdict
 
+import i18n
 from analysis import analyze, blocks, parse_code, resolve_control, string_target
 from function_names import FunctionCatalog
+from i18n import set_warnings, tr
 from macho import arm64_range, executable, layout, llvm_command, read_at, slices
 from pseudo import lift
 
@@ -32,7 +34,7 @@ class IndexedImage:
         self.values = defaultdict(list)
         for address, value in self.strings.items():
             self.values[value].append(address)
-        progress("正在读取函数边界和符号名称…")
+        progress("app.boundaries")
         catalog = FunctionCatalog(path, report)
         text = catalog.text
         self.base = text["address"]
@@ -44,22 +46,23 @@ class IndexedImage:
         self.addresses, self.functions = [], []
         self.ranged = self.arm and not report["object"] and text["size"] > ARM64_RANGE_THRESHOLD
         if self.ranged:
-            progress("正在索引 ARM64 调用和字符串引用…")
+            progress("app.arm")
             self._index_arm64(path, text, heads, bool(catalog.starts))
         else:
             self.stream = tempfile.TemporaryFile()
-            progress("正在反汇编代码段…")
+            progress("app.disassemble")
             err = self._disassemble(path, report["arch"])
             if err:
                 catalog.warnings.append(err)
-            progress("正在建立函数与引用索引…")
+            progress("app.index")
             self._index_text(heads, catalog.labels, bool(catalog.starts))
         if not self.addresses:
-            raise ValueError("未找到可反汇编的指令")
+            raise ValueError(tr("err.instructions"))
         self.functions = [catalog.function(addr) for addr in self.addresses]
         self.names = {f["address"]: f["name"] for f in self.functions}
         report.update(indexed=True, functions=self.functions, references=[], imports=sorted(catalog.imports),
-                      libraries=catalog.libraries, warnings="\n".join(catalog.warnings))
+                      libraries=catalog.libraries)
+        set_warnings(report, catalog.warnings)
 
     def _index_arm64(self, path, text, heads, has_table):
         # 通用反汇编器只对单架构文件支持范围参数。仅在通用包中临时提取所选切片。
@@ -132,7 +135,7 @@ class IndexedImage:
                 proc.kill()
                 proc.wait()
         if proc.returncode:
-            raise ValueError(err[:500] or "LLVM 反汇编失败")
+            raise ValueError(err[:500] or tr("err.llvm"))
         return err
 
     def _index_text(self, heads, labels, has_table):
@@ -205,7 +208,7 @@ class IndexedImage:
     def function(self, address):
         index = bisect.bisect_right(self.addresses, address) - 1
         if index < 0 or address >= self.end:
-            raise ValueError("地址不在代码范围内")
+            raise ValueError(tr("err.address"))
         if self.ranged:
             end = self.addresses[index+1] if index+1 < len(self.addresses) else self.end
             output = arm64_range(self.stream.name, self.addresses[index], end)
@@ -245,15 +248,18 @@ def serve(path, arch):
         info = layout(target, arch)
         size = sum(s["size"] for s in info["sections"] if s["name"] == "__text")
         if size > 256 * 1024:
-            image = IndexedImage(target, info, lambda text: send(progress=text))
+            image = IndexedImage(target, info, lambda key: send(progress=tr(key), progressKey=key))
             send(data=image.data)
         else:
-            send(progress="正在分析函数和控制流…")
+            send(progress=tr("app.flow"), progressKey="app.flow")
             send(data=analyze(target, info["arch"]))
             return
         for line in sys.stdin:
             try:
                 request = json.loads(line)
+                # 切换语言时保留索引进程，后续查询的错误也使用新语言。
+                if request.get("language") in i18n.MESSAGES:
+                    i18n.language = request["language"]
                 if "fn" in request:
                     send(**image.function(int(request["fn"])))
                 elif "string" in request:
@@ -261,10 +267,10 @@ def serve(path, arch):
                 elif "name" in request:
                     send(refs=image.named.get(request["name"], []))
                 else:
-                    send(error="无效的查询")
+                    send(error=tr("err.query"))
             except (TypeError, ValueError, KeyError, OSError, subprocess.TimeoutExpired) as exc:
                 send(error=str(exc))
     except Exception as exc:
-        send(error=str(exc)[:600] or "文件格式错误，无法分析")
+        send(error=str(exc)[:600] or tr("err.invalid"))
         return 1
     return 0

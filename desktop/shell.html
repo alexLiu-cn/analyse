@@ -1,4 +1,5 @@
 <div id="welcome">
+  <select class="language" id="welcomeLanguage"></select>
   <div class="welcomeBody">
     <svg class="appIcon" width="83" height="83" viewBox="0 0 100 100" aria-hidden="true">
       <defs><linearGradient id="tile" x2=".4" y2="1"><stop stop-color="#4a93ff"/><stop offset="1" stop-color="#1840ba"/></linearGradient></defs>
@@ -6,20 +7,20 @@
       <path d="M19 75L47 24Q50 19 53 24L81 75M50 62H31M50 62L63 44" stroke="white" fill="none" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
       <circle cx="50" cy="62" r="8" fill="#7df7ef" stroke="#2355cf" stroke-width="3"/>
     </svg>
-    <h1>Analyse</h1><p class="lead">Mach-O 静态分析</p>
+    <h1>Analyse</h1><p class="lead" data-i18n="app.lead"></p>
     <button id="drop" onclick="send('open')">
       <svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 28V10Q4 7 7 7H15L19 11H32Q36 11 36 15V29Q36 33 32 33H8Q4 33 4 28Z"/><path d="M20 16V28M14.5 22.5L20 28L25.5 22.5"/></svg>
-      <b>将应用或二进制文件拖到这里</b>
-      <small>.app　 ·　 可执行文件　 ·　 .dylib　 ·　 .o</small>
-      <span class="primary">打开文件…　<kbd>⌘ O</kbd></span>
+      <b data-i18n="app.drop"></b>
+      <small>.app　 ·　 <span data-i18n="app.executable"></span>　 ·　 .dylib　 ·　 .o</small>
+      <span class="primary"><span data-i18n="app.openFile"></span>　<kbd>⌘ O</kbd></span>
     </button>
-    <button id="sample" onclick="send('demo')">查看示例程序　→</button>
+    <button id="sample" onclick="send('demo')"><span data-i18n="app.sample"></span>　→</button>
   </div>
-  <div class="foot">ARM64　 /　 x86_64　　 ·　　 本地只读分析</div>
+  <div class="foot">ARM64　 /　 x86_64　　 ·　　 <span data-i18n="app.local"></span></div>
 </div>
 <div id="busy" hidden><div class="busyBox">
   <div class="spinner"></div><b id="target"></b><small id="phase"></small>
-  <button id="cancel" onclick="send('cancel')">取消</button>
+  <button id="cancel" onclick="send('cancel')" data-i18n="app.cancel"></button>
 </div></div>
-<div id="drag" hidden>松开以导入文件</div>
-<div id="problem" role="alert" hidden><span></span><button onclick="this.parentElement.hidden=true">关闭</button></div>
+<div id="drag" hidden data-i18n="app.release"></div>
+<div id="problem" role="alert" hidden><span></span><button onclick="this.parentElement.hidden=true" data-i18n="app.close"></button></div>

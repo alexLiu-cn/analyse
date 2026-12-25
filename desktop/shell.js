@@ -1,16 +1,23 @@
 const send=(op,body={})=>window.webkit.messageHandlers.host.postMessage({op,...body});
 const pending=[];
-let session=null;
+let session=null,phase="app.read";
+window.desktopLanguage=choice=>send("language",{choice});
+function applyDesktopLanguage({choice,system}){
+  setLanguage(choice,system);
+  $("phase").textContent=tr(phase);
+  $("welcome").style.visibility="visible";
+}
 function queryBackend(request){
-  return new Promise(resolve=>{pending.push(resolve);send("query",{request})});
+  return new Promise(resolve=>{pending.push(resolve);send("query",{request:{...request,language}})});
 }
 function errorMessage(message){
   $("problem").querySelector("span").textContent=message;
   $("problem").hidden=false;
 }
 function start(name){
-  while(pending.length)pending.shift()({error:"已取消"});
-  $("busy").hidden=false;$("target").textContent=name;$("phase").textContent="正在读取 Mach-O 文件…";
+  while(pending.length)pending.shift()({cancelled:true});
+  refreshLanguage=null;phase="app.read";
+  $("busy").hidden=false;$("target").textContent=name;$("phase").textContent=tr(phase);
   $("problem").hidden=true;$("drag").hidden=true;
   $("welcome").hidden=false;session=null;document.onkeydown=null;
   for(const id of ["code","list","refs"])$(id).replaceChildren();
@@ -18,7 +25,7 @@ function start(name){
 function receive(text){
   // 从标准输出按行读取消息，所有目标文件内容都作为数据处理。
   const msg=JSON.parse(text);
-  if(msg.progress){$("phase").textContent=msg.progress;return}
+  if(msg.progress){phase=msg.progressKey;$("phase").textContent=tr(phase);return}
   if(pending.length){pending.shift()(msg);return}
   if(msg.error){$("busy").hidden=true;errorMessage(msg.error);return}
   if(msg.data){
@@ -34,9 +41,7 @@ window.desktopReady=(data,fn,refs)=>{
   session={data,fn,refs};
   $("welcome").hidden=$("busy").hidden=true;
   $("name").title=fn.name;
-  $("export").textContent=data.indexed?"导出函数…":"导出报告…";
-  if(data.indexed&&!$("status").textContent.startsWith("按需加载"))
-    $("status").textContent="按需加载  ·  "+$("status").textContent;
+  $("export").textContent=tr(data.indexed?"app.exportFn":"app.exportReport");
 };
 function saveReport(){
   if(!session)return;
@@ -45,7 +50,7 @@ function saveReport(){
   let report=data;
   if(data.indexed){
     report={...data,indexed:false,functions:[fn],entry:fn.address,references:refs,
-      warnings:"已导出单个函数，仅包含当前函数内的引用。"};
+      warningParts:[["single"],...(data.warningParts??(data.warnings?[data.warnings]:[]))]};
   }
   send("save",{json:JSON.stringify(report)});
 }

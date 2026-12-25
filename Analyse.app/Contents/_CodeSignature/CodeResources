@@ -10,11 +10,11 @@
 		</data>
 		<key>Resources/analyse.py</key>
 		<data>
-		BgUWLkt4ndsBM9JuLi9o0MWpoEE=
+		q/Ph76Y9Q93YjPP5uPe92UgfG+M=
 		</data>
 		<key>Resources/analysis.py</key>
 		<data>
-		t/U07LpA1LVVmmC0CJhQds8ujyA=
+		xvYclVrtAvu7pgQyUWoh5/UcRJ0=
 		</data>
 		<key>Resources/demo</key>
 		<data>
@@ -22,19 +22,27 @@
 		</data>
 		<key>Resources/desktop_backend.py</key>
 		<data>
-		xCuZ0GUsKCQrji+zYT92d8CcCXE=
+		mdQEIg7eZQN05Nup9O14rGXy0f8=
 		</data>
 		<key>Resources/function_names.py</key>
 		<data>
-		DT+Jg9k+jzN+/yqQQNLmeWMYv7g=
+		L4dLEJqs8xAqkgH5khJYSxpOrjw=
+		</data>
+		<key>Resources/i18n.py</key>
+		<data>
+		qW79G/I43wZqopJ7YVoM2OM5+kQ=
 		</data>
 		<key>Resources/index.html</key>
 		<data>
-		VJmv5TbGw4nh0WSuiySHTpslc+o=
+		McZFranrmmtZGYcZ8YHVKd0dr9I=
+		</data>
+		<key>Resources/locales.json</key>
+		<data>
+		HNTStWaOhdS3EeTfVPzYwYMBTRM=
 		</data>
 		<key>Resources/macho.py</key>
 		<data>
-		VHvb/QK1naeUPGrmx9Y5qPnG+BI=
+		KR6pdJrJyajoHsbQ4jaruyv3LKc=
 		</data>
 		<key>Resources/pseudo.py</key>
 		<data>
@@ -42,7 +50,7 @@
 		</data>
 		<key>Resources/report.html</key>
 		<data>
-		BZwnjLG7QZXlxaRjWfAVTWNW3l4=
+		4axklrGcjeF1zRDqxkE19IIW7Rc=
 		</data>
 	</dict>
 	<key>files2</key>
@@ -58,14 +66,14 @@
 		<dict>
 			<key>hash2</key>
 			<data>
-			wo7+sc+YtlfdUITMpY2KeW4U49Ku4nkz7trL7B9kJ2c=
+			n4O9+rtYzkLhfPMLp5j6+zvL07RRSUWRedWGydDNQvA=
 			</data>
 		</dict>
 		<key>Resources/analysis.py</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			dWa7Hi8cUovr8Rv3fR7wqV03svfwz/acWdZ6SAKjPMk=
+			fSmSES4OWQ8TlRjKnDdr6W3eFf68kGtPKKfLkntoBJ0=
 			</data>
 		</dict>
 		<key>Resources/demo</key>
@@ -79,28 +87,42 @@
 		<dict>
 			<key>hash2</key>
 			<data>
-			024p+ZRzRUsOihKX9d5H+4MBOh+lB5/odrRhDbptgqY=
+			sGbo4OHa832jLD/mnWzlcKkGOWv6JFNamgpf9BMNg5A=
 			</data>
 		</dict>
 		<key>Resources/function_names.py</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			oW/SdQFEOjOxzBXRGNRMXl5g8JkpIxk/9JOjcjpefh8=
+			1e8rAY4jM9TiHvVM1OMIR7zqpNlwMHXHlSYHD/B4/WE=
+			</data>
+		</dict>
+		<key>Resources/i18n.py</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			b9Hy13DMYHuyFwzX5Cx5DWfvoaBFhFMoWzWDBSD0H/A=
 			</data>
 		</dict>
 		<key>Resources/index.html</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			q8lMHEip3ELQyxR0nNt3Qldfv7ivhBSN6XWzWbl1v7U=
+			CjUOJr4F1I1UVCRHavDDXcmsKxQzPLmhE/AgnzP96hk=
+			</data>
+		</dict>
+		<key>Resources/locales.json</key>
+		<dict>
+			<key>hash2</key>
+			<data>
+			UxY68J3+j/zLiKStJz3uU9HgsZUWvhzz5+l5yQZMCnU=
 			</data>
 		</dict>
 		<key>Resources/macho.py</key>
 		<dict>
 			<key>hash2</key>
 			<data>
-			7wGuQ6UoqBqck5i0EPukb799pz4Z8FJyYbNAp+rzPW0=
+			NDWWSBkCB1oOMOBX9Cca0qcyKi0Zy2u6ofjKy+jBdDw=
 			</data>
 		</dict>
 		<key>Resources/pseudo.py</key>
@@ -114,7 +136,7 @@
 		<dict>
 			<key>hash2</key>
 			<data>
-			zFL5stFA+fSoKqK2LCgi1z3iNqF7ZgDvjCmhb8Ynwa0=
+			EL+/G9Nr88Y/bhuSWgTJ7uPbIiiwMrxxxe05+mJQB98=
 			</data>
 		</dict>
 	</dict>

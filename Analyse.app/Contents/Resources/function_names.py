@@ -3,6 +3,7 @@ import re
 import subprocess
 from collections import defaultdict
 
+from i18n import tr
 from macho import read_metadata
 
 
@@ -18,7 +19,7 @@ def tool_output(args, warnings, stdin=None):
                                 text=True, errors="replace", timeout=60, check=True)
     except (OSError, subprocess.SubprocessError) as exc:
         message = getattr(exc, "stderr", None) or str(exc)
-        warnings.append(f"{args[0]} 未能解析名称，{message.strip()[:250]}")
+        warnings.append(("toolFailed", args[0], message.strip()[:250]))
         return ""
     if result.stderr.strip():
         warnings.append(result.stderr.strip()[:250])
@@ -34,7 +35,7 @@ def demangle(names, warnings):
     decoded = output.splitlines()
     if len(decoded) != len(raw):
         if output:
-            warnings.append("Swift 名称行数不一致，已保留原始符号")
+            warnings.append(("swiftMismatch",))
         return {}
     return {n: d for n, d in zip(raw, decoded) if d and d != n}
 
@@ -44,7 +45,7 @@ class FunctionCatalog:
         text = next((s for s in report["sections"] if s["segment"] == "__TEXT"
                      and s["name"] == "__text" and s["size"]), None)
         if not text:
-            raise ValueError("此文件没有可反汇编的 __text 代码段")
+            raise ValueError(tr("err.noText"))
         self.text = text
         self.entry = report["entry"]
         self.starts, self.exports, self.imports = set(), set(), set()

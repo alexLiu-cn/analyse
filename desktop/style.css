@@ -20,3 +20,8 @@ aside{background:#f5f7fa}aside:last-child{background:#f9fafc}#refs,#code,#name,#
 #status{color:#526780;background:#f6f8fb}#refs pre{font-size:12px}
 body:has(#welcome:not([hidden]))>header,body:has(#welcome:not([hidden]))>main,body:has(#welcome:not([hidden]))>footer{visibility:hidden}
 @media(max-width:850px){main{display:grid;grid-template-columns:260px minmax(0,1fr) 165px;height:calc(100dvh - 84px)}aside,article,aside:last-child{height:auto}#tabs button,.bar button{padding:4px;font-size:12px}}
+#welcome{visibility:hidden}
+#welcomeLanguage{position:absolute;top:20px;right:22px}
+header button span{font:inherit;color:inherit;display:inline}
+header button{white-space:nowrap}
+#tabs button{padding-inline:4px}

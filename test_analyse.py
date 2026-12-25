@@ -1,5 +1,7 @@
 import json
+import os
 import plistlib
+import re
 import shutil
 import subprocess
 import sys
@@ -8,6 +10,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+import i18n
 from analyse import listing, render_html
 from analysis import analyze, blocks, classify, string_target
 from function_names import FunctionCatalog, demangle
@@ -277,6 +280,44 @@ class MachOTests(unittest.TestCase):
         payload = "</script><script>alert(1)</script>"
         self.assertNotIn(payload, render_html(dict(self.report, file=payload)))
 
+    def test_locales(self):
+        self.assertEqual(set(i18n.MESSAGES), {"zh-Hans", "zh-Hant", "en", "ja", "ko", "ru"})
+        for tag, code in [("zh_CN.UTF-8", "zh-Hans"), ("zh-Hans-HK", "zh-Hans"), ("zh_TW", "zh-Hant"),
+                          ("zh-HK", "zh-Hant"), ("ko_KR", "ko"), ("ja-JP", "ja"), ("ru", "ru"),
+                          ("en-US", "en"), ("fr_FR", "en"), ("C", "en")]:
+            with patch.dict(os.environ, {"LC_ALL": tag}):
+                self.assertEqual(i18n.system_language(), code)
+        # 每种语言的参数编号必须相同，允许翻译调整顺序。
+        base = i18n.MESSAGES["en"]
+        for code, table in i18n.MESSAGES.items():
+            self.assertEqual(table.keys(), base.keys(), code)
+            for key, value in table.items():
+                self.assertTrue(value.strip(), (code, key))
+                self.assertCountEqual(re.findall(r"{\d+}", value), re.findall(r"{\d+}", base[key]), (code, key))
+
+    def test_cli_languages(self):
+        cmd = [sys.executable, "-B", ROOT/"analyse.py"]
+        def run(*args):
+            return subprocess.run([*cmd, *args], capture_output=True, text=True)
+        for code, table in i18n.MESSAGES.items():
+            with self.subTest(code=code):
+                self.assertIn(table["cli.description"], run("--help", "--lang", code).stdout)
+                self.assertIn(table["err.format"], run("--lang", code, ROOT/"README.md").stderr)
+                self.assertIn(table["cli.required"], run("--lang", code).stderr)
+                result = run(self.fat, "--lang="+code, "--arch", "arm64", "--focus", "_score")
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn(table["focused"].format(2), result.stdout)
+                self.assertIn("_score", result.stdout)
+        self.assertEqual(run("--lang", "bad", self.fat).returncode, 2)
+        dest = self.folder / "localized.json"
+        address = hex(self.report["functions"][0]["address"])
+        result = run(self.fat, "--arch", "arm64", "--lang", "zh-TW", "--focus", address, "-o", dest)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        content = json.loads(dest.read_text())
+        self.assertNotIn("warningParts", content)
+        self.assertEqual(content["functions"], [self.report["functions"][0]])
+        self.assertIn(i18n.MESSAGES["zh-Hant"]["focused"].format(2), content["warnings"])
+
     @unittest.skipUnless(CHROME.is_file(), "未安装 Chrome，跳过浏览器交互测试")
     def test_browser(self):
         # 在临时页面中模拟点击，使用隔离配置的无头浏览器，不访问用户浏览记录。
@@ -295,6 +336,15 @@ class MachOTests(unittest.TestCase):
         check(document.querySelectorAll(".node").length===3,"nodes");
         check(document.querySelectorAll("svg path").length===2,"edges");
         check(document.querySelector(".node").offsetHeight>50,"layout");
+        // 切换语言不应丢失函数、控制流、历史或目标字符串。
+        for(const [code,tab] of Object.entries({"zh-Hant":"函式",ja:"関数",ko:"함수",ru:"Функции",en:"Functions","zh-Hans":"函数"})){
+          $("language").value=code;$("language").dispatchEvent(new Event("change"));
+          check(document.documentElement.lang===code&&tabs[0].textContent===tab,"language "+code);
+          check(document.querySelector(".node div").textContent.includes(labels[code]["kind.true"]),"edge label");
+          check($("name").textContent==="_score"&&$("refs").textContent.includes("negative input"),"original text");
+          check($("refs").textContent.includes(labels[code].focused.replace("{0}",2)),"warning");
+          check($("search").placeholder.includes(labels[code].search),"search");
+        }
         modes[1].click();
         check($("code").textContent.includes("goto loc_"),"pseudo");
         $("back").click();
@@ -335,15 +385,57 @@ class MachOTests(unittest.TestCase):
         document.body.replaceChildren("BROWSER_PASS");
         </script>
         """
-        page = self.folder / "check.html"
         score, main = self.report["functions"]
-        sample = dict(self.report, functions=[dict(score, aliases=["scoreAlias"]), main])
-        page.write_text(render_html(sample).replace("</body>", checks+"</body>"))
+        sample = dict(self.report, functions=[dict(score, aliases=["scoreAlias"]), main],
+                      warningParts=[["focused", 2]])
+        self.check_page(render_html(sample, "en"), checks)
+
+    @unittest.skipUnless(CHROME.is_file(), "未安装 Chrome，跳过桌面界面测试")
+    def test_desktop_languages(self):
+        # 直接验证应用包中的页面，用消息替身模拟原生偏好设置和文件选择。
+        resources = ROOT/"Analyse.app/Contents/Resources"
+        self.assertEqual(json.loads((resources/"locales.json").read_text()), i18n.MESSAGES)
+        checks = """
+        <script>
+        function check(ok,msg){if(!ok)throw new Error(msg)}
+        let saved=null;
+        window.webkit={messageHandlers:{host:{postMessage(msg){
+          if(msg.op==="language")applyDesktopLanguage({choice:msg.choice,system:"zh-Hant"});
+          if(msg.op==="save")saved=JSON.parse(msg.json);
+        }}}};
+        applyDesktopLanguage({choice:"auto",system:"zh-Hant"});
+        check(getComputedStyle($("welcome")).display==="flex"&&$("welcome").checkVisibility(),"welcome");
+        check(document.querySelector(".lead").textContent==="Mach-O 靜態分析","system");
+        $("welcomeLanguage").value="ja";$("welcomeLanguage").dispatchEvent(new Event("change"));
+        check($("language").value==="ja"&&$("sample").textContent.includes("サンプル"),"welcome switch");
+        start("demo");
+        check($("phase").textContent===labels.ja["app.read"],"progress");
+        receive(document.getElementById("fixture").textContent);
+        $("search").value="score";$("search").dispatchEvent(new Event("input"));
+        for(const code of Object.keys(labels)){
+          $("language").value=code;$("language").dispatchEvent(new Event("change"));
+          check($("welcomeLanguage").value===code&&$("export").textContent===labels[code]["app.exportReport"],"controls");
+          check($("search").value==="score"&&$("list").textContent.includes("_score"),"search");
+          check($("name").textContent==="_main"&&$("welcome").hidden,"function");
+          check(document.querySelector("header").scrollWidth<=innerWidth,"toolbar");
+        }
+        saveReport();
+        check(saved.functions[0].name==="_score","save");
+        document.body.replaceChildren("BROWSER_PASS");
+        </script>
+        """
+        payload = json.dumps({"data": self.report}).replace("<", r"\u003c")
+        fixture = f'<script type="application/json" id="fixture">{payload}</script>'
+        self.check_page((resources/"index.html").read_text(), fixture+checks)
+
+    def check_page(self, html, checks):
+        page = self.folder / (self._testMethodName+".html")
+        page.write_text(html.replace("</body>", checks+"</body>"))
         result = subprocess.run([CHROME, "--headless", "--disable-background-networking",
                                  "--no-first-run", "--no-default-browser-check",
-                                 "--user-data-dir="+str(self.folder/"profile"),
+                                 "--window-size=920,640", "--user-data-dir="+str(page.with_suffix("")),
                                  "--dump-dom", page.as_uri()], capture_output=True, text=True, timeout=40)
-        self.assertIn("<body>BROWSER_PASS", result.stdout, result.stderr[-500:])
+        self.assertTrue("<body>BROWSER_PASS" in result.stdout, result.stderr[-500:])
 
 
 if __name__ == "__main__":

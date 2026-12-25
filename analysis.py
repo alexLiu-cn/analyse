@@ -3,6 +3,7 @@ import codecs
 import re
 from collections import defaultdict
 
+from i18n import set_warnings, tr
 from function_names import FunctionCatalog
 from macho import disassemble, executable, layout
 from pseudo import lift
@@ -56,7 +57,7 @@ def parse_code(output, arm):
         elif code and line.endswith(":"):
             pending = line[:-1]
     if not instructions:
-        raise ValueError("未从 __TEXT,__text 读取到指令")
+        raise ValueError(tr("err.empty"))
     return instructions, labels
 
 
@@ -144,8 +145,8 @@ def analyze(path, arch=None, focus=None):
     if focus:
         report["focus"] = focus
         if not catalog.starts:
-            raise ValueError("--focus 需要 Mach-O 的函数起点表")
-    output, warning = disassemble(path, report["arch"], focus, catalog.heads,
+            raise ValueError(tr("err.focus"))
+    output, warnings = disassemble(path, report["arch"], focus, catalog.heads,
                                   catalog.matches(focus) if focus else None)
     rows, labels = parse_code(output, arm)
     for addr, label in labels.items():
@@ -195,6 +196,6 @@ def analyze(path, arch=None, focus=None):
         fn["blocks"] = blocks(fn["instructions"])
         lift(fn, arm, strings)
     report.update(functions=functions, references=refs, libraries=catalog.libraries,
-                  imports=sorted(catalog.imports),
-                  warnings="\n".join(filter(None, [*catalog.warnings, warning])))
+                  imports=sorted(catalog.imports))
+    set_warnings(report, [*catalog.warnings, *warnings])
     return report

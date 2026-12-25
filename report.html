@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en" data-language="auto">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -36,23 +36,69 @@ footer{height:30px;border-top:1px solid var(--line);font-size:12px;color:#526479
 .function-row.active{background:#2765cc;color:#fff}
 @media(max-width:1000px){main{grid-template-columns:282px minmax(0,1fr) 175px}.bar{gap:2px}.bytes{display:none}}
 @media(max-width:750px){main{display:flex;flex-direction:column;height:auto}aside{height:220px}article{height:60vh}aside:last-child{height:auto}header span{display:none}}
+.language{font:13px -apple-system,sans-serif;background:#f5f8fc;color:#243245;border:1px solid #ced9e7;border-radius:6px;padding:5px;max-width:150px}
+header>*:not(#file){flex-shrink:0}
+#tabs{flex-wrap:wrap}
+#tabs button{flex:auto;white-space:nowrap;font-size:13px}
+#refs h3{overflow-wrap:anywhere}
+@media(max-width:550px){header{gap:4px;padding:0 6px}header b{display:none}header button{padding:6px}.language{max-width:108px}}
 </style>
 </head>
 <body>
-<header><b>Analyse</b><div id="file"></div><span id="arch"></span><button id="back" title="返回上一次定位">← 返回</button><button id="entry">入口</button></header>
+<header><b>Analyse</b><div id="file"></div><span id="arch"></span>
+<button id="back" data-i18n="back" data-title="previous"></button><button id="entry" data-i18n="entry"></button>
+<select id="language" class="language"></select></header>
 <main>
-<aside><nav id="tabs"><button>函数</button><button>字符串</button><button>导入</button><button>节区</button></nav>
-<input id="search" placeholder="搜索名称或地址  /" aria-label="搜索名称或地址"><small id="count"></small>
-<div id="columns" hidden><span>Address</span><span title="P 表示函数（Procedure），仅推断边界时留空">Type</span><span>Name</span></div>
+<aside><nav id="tabs"><button data-i18n="functions"></button><button data-i18n="strings"></button><button data-i18n="imports"></button><button data-i18n="sections"></button></nav>
+<input id="search"><small id="count"></small>
+<div id="columns" hidden><span data-i18n="address"></span><span data-i18n="type" data-title="typeHint"></span><span data-i18n="symbolName"></span></div>
 <div id="list"></div></aside>
-<article><div class="bar"><strong id="name"></strong><button>反汇编</button><button>伪代码</button><button>控制流</button></div><div id="info"></div><div id="code"></div></article>
+<article><div class="bar"><strong id="name"></strong><button data-i18n="assembly"></button><button data-i18n="pseudo"></button><button data-i18n="flow"></button></div><div id="info"></div><div id="code"></div></article>
 <aside id="refs"></aside>
 </main>
 <footer id="status"></footer>
+<script type="application/json" id="locales"><!--LOCALES--></script>
 <script type="application/json" id="data"><!--DATA--></script>
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
+const labels=JSON.parse($("locales").textContent);
+const root=document.documentElement;
+const preferenceKey="analyse.language:"+location.pathname;
+let language="en",refreshLanguage=null;
+function tr(key,...args){
+  const text=labels[language][key]??labels.en[key]??key;
+  return text.replace(/\{(\d+)\}/g,(_,i)=>args[i]);
+}
+function browserLanguage(){
+  const parts=navigator.language.toLowerCase().replaceAll("_","-").split("-");
+  if(parts[0]==="zh"){
+    return !parts.includes("hans")&&parts.some(p=>["hant","tw","hk","mo"].includes(p))?"zh-Hant":"zh-Hans";
+  }
+  return Object.hasOwn(labels,parts[0])?parts[0]:"en";
+}
+// 桌面版从原生偏好设置读取语言。独立报告即使无法访问本地存储也可以切换。
+function setLanguage(choice,system=browserLanguage()){
+  if(!Object.hasOwn(labels,choice))choice="auto";
+  language=choice==="auto"?system:choice;
+  root.lang=language;
+  for(const select of document.querySelectorAll(".language")){
+    select.replaceChildren(new Option(tr("auto"),"auto"),
+      ...Object.entries(labels).map(([code,table])=>new Option(table.name,code)));
+    select.value=choice;select.setAttribute("aria-label",tr("language"));select.title=tr("language");
+    select.onchange=()=>{
+      if(window.desktopLanguage){window.desktopLanguage(select.value);return}
+      try{localStorage.setItem(preferenceKey,select.value)}catch{}
+      setLanguage(select.value);
+    };
+  }
+  for(const node of document.querySelectorAll("[data-i18n]"))node.textContent=tr(node.dataset.i18n);
+  for(const node of document.querySelectorAll("[data-title]"))node.title=tr(node.dataset.title)+(node.dataset.shortcut||"");
+  for(const node of document.querySelectorAll("[data-aria]"))node.setAttribute("aria-label",tr(node.dataset.aria));
+  $("search").placeholder=tr("search")+"  /";
+  $("search").setAttribute("aria-label",tr("search"));
+  refreshLanguage?.();
+}
 function mount(data){
 const hex=n=>n==null?"—":"0x"+n.toString(16);
 const funcs=new Map(data.functions.map(f=>[f.address,f]));
@@ -141,7 +187,7 @@ function functionList(items,hit,addr,reveal){
       const address=hex(obj.address), type=obj.source==="inferred"?"":"P";
       const b=button(rows,null,()=>go(obj===hit?addr:obj.address),"function-row"+(obj===fn?" active":""));
       el("span",b,address);el("span",b,type);el("span",b,obj.name);
-      b.title=[address,type?"函数":"推断边界",obj.exported?"导出":"",obj.name].filter(Boolean).join("  ·  ");
+      b.title=[address,tr(type?"procedure":"source.inferred"),obj.exported?tr("exported"):"",obj.name].filter(Boolean).join("  ·  ");
       if(obj===fn)b.setAttribute("aria-current","true");
     }
     panel.style.setProperty("--before",start*rowHeight+"px");
@@ -163,7 +209,7 @@ function sidebar(reveal=false){
   const addr=tab===0&&/^(0x)?[\da-f]+$/i.test(q)?parseInt(q,16):null;
   const hit=addr==null?null:owner(addr);
   if(hit&&!items.includes(hit))items.unshift(hit);
-  $("count").textContent=items.length+" 项";
+  $("count").textContent=tr("count",items.length);
   panel.onscroll=null;
   $("columns").hidden=tab!==0;
   panel.classList.toggle("functions",tab===0);
@@ -178,7 +224,7 @@ function sidebar(reveal=false){
       if(obj.address!=null)el("small",b,hex(obj.address));
     }
     used+=250;
-    if(used<items.length)button(panel,"显示更多",e=>{e.currentTarget.remove();more()},"item");
+    if(used<items.length)button(panel,tr("more"),e=>{e.currentTarget.remove();more()},"item");
   }
   more();
 }
@@ -187,38 +233,41 @@ function references(){
   const title=t=>el("h3",box,t);
   const text=t=>el("pre",box,t);
   function sources(list=[]){
-    title("引用位置  ·  "+list.length);
-    if(!list.length)text("未发现直接引用");
+    title(tr("references")+"  ·  "+list.length);
+    if(!list.length)text(tr("noRefs"));
     for(const r of list){
       const b=button(box,funcs.get(r.function).name,()=>go(r.at),"item");
-      el("small",b,hex(r.at)+"  "+r.kind);
+      el("small",b,hex(r.at)+"  "+tr("kind."+r.kind));
     }
   }
   if(detail){
     const {t,obj}=detail;
     title(tabs[t].textContent);text(obj.value??obj.name);
     if(t===3){
-      text(obj.segment+"\n虚拟地址 "+hex(obj.address)+"\n文件偏移 "+hex(obj.offset)+"\n大小 "+obj.size+" B");
-      if(owner(obj.address))button(box,"跳转到代码",()=>go(obj.address),"item");
+      text([obj.segment,tr("virtual")+" "+hex(obj.address),tr("offset")+" "+hex(obj.offset),tr("size")+" "+obj.size+" B"].join("\n"));
+      if(owner(obj.address))button(box,tr("goCode"),()=>go(obj.address),"item");
     }else{
       if(t===1)text(obj.section+"  "+hex(obj.address));
       sources(t===1?incoming.get(obj.address):named.get(obj.name)?.filter(r=>r.kind!=="string"));
     }
-    button(box,"回到函数引用",()=>{detail=null;references();sidebar()},"item");
+    button(box,tr("goRefs"),()=>{detail=null;references();sidebar()},"item");
   }else{
-    if(fn.aliases?.length){title("原始符号与别名");for(const name of fn.aliases)text(name)}
+    if(fn.aliases?.length){title(tr("aliases"));for(const name of fn.aliases)text(name)}
     sources(incoming.get(fn.address));
     const refs=outgoing.get(fn.address)||[];
-    for(const [label,filter] of [["调用与外部跳转",r=>r.kind==="call"||(r.kind==="jump"&&owner(r.to)!==fn)],["字符串",r=>r.kind==="string"]]){
+    for(const [label,filter] of [[tr("calls"),r=>r.kind==="call"||(r.kind==="jump"&&owner(r.to)!==fn)],[tr("strings"),r=>r.kind==="string"]]){
       const rows=refs.filter(filter);title(label+"  ·  "+rows.length);
       for(const r of rows){
-        const b=button(box,r.name??(r.to!=null?hex(r.to):"间接调用 / 跳转"),()=>go(r.at),"item");
+        const b=button(box,r.name??(r.to!=null?hex(r.to):tr("indirect")),()=>go(r.at),"item");
         el("small",b,hex(r.at));
       }
     }
   }
-  if(data.libraries.length){title("依赖库");for(const l of data.libraries)text(l)}
-  if(data.warnings){title("分析提示");text(data.warnings)}
+  if(data.libraries.length){title(tr("libraries"));for(const l of data.libraries)text(l)}
+  if(data.warnings||data.warningParts){
+    title(tr("notes"));
+    text(data.warningParts?.map(part=>Array.isArray(part)?tr(...part):part).join("\n")??data.warnings);
+  }
   box.scrollTop=0;
 }
 function listing(box){
@@ -259,7 +308,7 @@ function graph(box){
       if(b.edges.length){
         const links=el("div",node);
         for(const edge of b.edges){
-          const label={true:"成立",false:"否则",jump:"跳转",next:"继续"}[edge.kind];
+          const label=tr("kind."+edge.kind);
           button(links,label+" ↗",()=>go(edge.to)).style.color=color(edge.kind);
           queue.push([byAddr.get(edge.to),depth+1]);
         }
@@ -302,9 +351,9 @@ async function draw(){
   const ticket=++serial;
   if(data.indexed && loaded!==fn){
     $("name").textContent=fn.name;
-    $("code").textContent="正在读取函数…";
+    $("code").textContent=tr("loading");
     const result=await queryBackend({fn:fn.address});
-    if(ticket!==serial)return;
+    if(ticket!==serial||result.cancelled)return;
     if(result.error){$("code").textContent=result.error;if(window.desktopError)window.desktopError(result.error);return}
     if(loaded){
       delete loaded.blocks;delete loaded.instructions;
@@ -316,9 +365,10 @@ async function draw(){
   if(window.desktopReady)window.desktopReady(data,fn,outgoing.get(fn.address)||[]);
   sidebar(true);references();
   $("name").textContent=fn.name;
-  const source={symbol:"符号表",export:"导出表",objc:"Objective-C 方法",swift:"Swift 符号",
-    table:"函数起点表",entry:"程序入口",inferred:"推断边界"}[fn.source];
-  $("info").textContent=[hex(fn.address),source,fn.instructions.length+" 条指令",fn.blocks.length+" 个基本块",mode?"伪代码为寄存器级近似":"点击蓝色操作数可跳转"].join("   ·   ");
+  const source=tr("source."+fn.source);
+  $("info").textContent=[hex(fn.address),source,tr("instructions",fn.instructions.length),tr("blocks",fn.blocks.length),
+    tr(mode?"approximation":"jumpHint")].join("   ·   ");
+  $("info").title=$("info").textContent;
   modes.forEach((b,j)=>b.classList.toggle("active",j===mode));
   const box=$("code");box.replaceChildren();box.scrollTo(0,0);
   if(mode===2)graph(box);else listing(box);
@@ -327,7 +377,19 @@ async function draw(){
   else if(mode===2)box.scrollLeft=(box.scrollWidth-box.clientWidth)/2;
 }
 $("file").textContent=data.file;$("arch").textContent="Mach-O  /  "+data.arch;
-$("status").textContent=data.functions.length+" 个函数  ·  "+data.strings.length+" 个字符串  ·  "+data.imports.length+" 个导入符号  ·  / 搜索  ·  Esc 返回";
+function status(){
+  $("status").textContent=(data.indexed?tr("app.indexed")+"  ·  ":"")+
+    tr("summary",data.functions.length,data.strings.length)+"  ·  "+tr("status",data.imports.length);
+}
+// 在原会话中刷新文字，保留搜索、导航栈和已加载的函数，避免重复查询后端。
+refreshLanguage=()=>{
+  status();
+  if(data.indexed&&loaded!==fn){$("code").textContent=tr("loading");return}
+  const box=$("code"),top=box.scrollTop,left=box.scrollLeft;
+  draw();
+  box.scrollTo(left,top);
+};
+status();
 tabs.forEach((b,j)=>b.onclick=()=>{tab=j;detail=null;$("search").value="";sidebar();references()});
 modes.forEach((b,j)=>b.onclick=()=>{mode=j;draw()});
 $("search").oninput=()=>sidebar();
@@ -353,7 +415,12 @@ document.onkeydown=e=>{
 };
 draw();
 }
-if($("data"))mount(JSON.parse($("data").textContent));
+if($("data")){
+  let initial=root.dataset.language;
+  try{initial=localStorage.getItem(preferenceKey)||initial}catch{}
+  setLanguage(initial);
+  mount(JSON.parse($("data").textContent));
+}
 </script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en" data-language="auto">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -36,6 +36,12 @@ footer{height:30px;border-top:1px solid var(--line);font-size:12px;color:#526479
 .function-row.active{background:#2765cc;color:#fff}
 @media(max-width:1000px){main{grid-template-columns:282px minmax(0,1fr) 175px}.bar{gap:2px}.bytes{display:none}}
 @media(max-width:750px){main{display:flex;flex-direction:column;height:auto}aside{height:220px}article{height:60vh}aside:last-child{height:auto}header span{display:none}}
+.language{font:13px -apple-system,sans-serif;background:#f5f8fc;color:#243245;border:1px solid #ced9e7;border-radius:6px;padding:5px;max-width:150px}
+header>*:not(#file){flex-shrink:0}
+#tabs{flex-wrap:wrap}
+#tabs button{flex:auto;white-space:nowrap;font-size:13px}
+#refs h3{overflow-wrap:anywhere}
+@media(max-width:550px){header{gap:4px;padding:0 6px}header b{display:none}header button{padding:6px}.language{max-width:108px}}
 [hidden]{display:none!important}body{overflow:hidden;user-select:none;background:#fff;color:#25324a;--line:#dce1e9;--mono:13px/1.8 "SF Mono",Menlo,monospace}
 #welcome,#busy,#drag{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:3;background:radial-gradient(ellipse at 50% 32%,#fff 15%,#f2f6fc 100%)}
 .welcomeBody{text-align:center;width:min(490px,80vw)}.appIcon{filter:drop-shadow(0 7px 9px #163c9d26)}h1{font-size:37px;color:#172947;letter-spacing:-1.4px;margin:12px 0 4px}.lead{font-size:15px;color:#65758d;margin:0 0 29px}
@@ -58,9 +64,15 @@ aside{background:#f5f7fa}aside:last-child{background:#f9fafc}#refs,#code,#name,#
 #status{color:#526780;background:#f6f8fb}#refs pre{font-size:12px}
 body:has(#welcome:not([hidden]))>header,body:has(#welcome:not([hidden]))>main,body:has(#welcome:not([hidden]))>footer{visibility:hidden}
 @media(max-width:850px){main{display:grid;grid-template-columns:260px minmax(0,1fr) 165px;height:calc(100dvh - 84px)}aside,article,aside:last-child{height:auto}#tabs button,.bar button{padding:4px;font-size:12px}}
+#welcome{visibility:hidden}
+#welcomeLanguage{position:absolute;top:20px;right:22px}
+header button span{font:inherit;color:inherit;display:inline}
+header button{white-space:nowrap}
+#tabs button{padding-inline:4px}
 </style>
 </head>
 <body><div id="welcome">
+  <select class="language" id="welcomeLanguage"></select>
   <div class="welcomeBody">
     <svg class="appIcon" width="83" height="83" viewBox="0 0 100 100" aria-hidden="true">
       <defs><linearGradient id="tile" x2=".4" y2="1"><stop stop-color="#4a93ff"/><stop offset="1" stop-color="#1840ba"/></linearGradient></defs>
@@ -68,40 +80,80 @@ body:has(#welcome:not([hidden]))>header,body:has(#welcome:not([hidden]))>main,bo
       <path d="M19 75L47 24Q50 19 53 24L81 75M50 62H31M50 62L63 44" stroke="white" fill="none" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
       <circle cx="50" cy="62" r="8" fill="#7df7ef" stroke="#2355cf" stroke-width="3"/>
     </svg>
-    <h1>Analyse</h1><p class="lead">Mach-O 静态分析</p>
+    <h1>Analyse</h1><p class="lead" data-i18n="app.lead"></p>
     <button id="drop" onclick="send('open')">
       <svg width="40" height="40" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 28V10Q4 7 7 7H15L19 11H32Q36 11 36 15V29Q36 33 32 33H8Q4 33 4 28Z"/><path d="M20 16V28M14.5 22.5L20 28L25.5 22.5"/></svg>
-      <b>将应用或二进制文件拖到这里</b>
-      <small>.app　 ·　 可执行文件　 ·　 .dylib　 ·　 .o</small>
-      <span class="primary">打开文件…　<kbd>⌘ O</kbd></span>
+      <b data-i18n="app.drop"></b>
+      <small>.app　 ·　 <span data-i18n="app.executable"></span>　 ·　 .dylib　 ·　 .o</small>
+      <span class="primary"><span data-i18n="app.openFile"></span>　<kbd>⌘ O</kbd></span>
     </button>
-    <button id="sample" onclick="send('demo')">查看示例程序　→</button>
+    <button id="sample" onclick="send('demo')"><span data-i18n="app.sample"></span>　→</button>
   </div>
-  <div class="foot">ARM64　 /　 x86_64　　 ·　　 本地只读分析</div>
+  <div class="foot">ARM64　 /　 x86_64　　 ·　　 <span data-i18n="app.local"></span></div>
 </div>
 <div id="busy" hidden><div class="busyBox">
   <div class="spinner"></div><b id="target"></b><small id="phase"></small>
-  <button id="cancel" onclick="send('cancel')">取消</button>
+  <button id="cancel" onclick="send('cancel')" data-i18n="app.cancel"></button>
 </div></div>
-<div id="drag" hidden>松开以导入文件</div>
-<div id="problem" role="alert" hidden><span></span><button onclick="this.parentElement.hidden=true">关闭</button></div>
+<div id="drag" hidden data-i18n="app.release"></div>
+<div id="problem" role="alert" hidden><span></span><button onclick="this.parentElement.hidden=true" data-i18n="app.close"></button></div>
 
 <header>
-<button id="open" onclick="send('open')" title="打开文件 ⌘O">
-<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M2 16V5Q2 3 4 3H8L10 5H16Q18 5 18 7V9M2 16L5 9H19L16 16Z"/></svg>打开…</button><div id="file"></div><span id="arch"></span><select id="slice" aria-label="架构"></select><button id="back" title="返回上一次定位">← 返回</button><button id="entry">入口</button><button id="export" title="导出 HTML ⌘S" onclick="saveReport()">导出报告…</button></header>
+<button id="open" onclick="send('open')" data-title="app.openFile" data-shortcut=" ⌘O">
+<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M2 16V5Q2 3 4 3H8L10 5H16Q18 5 18 7V9M2 16L5 9H19L16 16Z"/></svg><span data-i18n="app.open"></span></button><div id="file"></div><span id="arch"></span><select id="slice" data-aria="app.arch"></select>
+<button id="back" data-i18n="back" data-title="previous"></button><button id="entry" data-i18n="entry"></button>
+<select id="language" class="language"></select><button id="export" data-title="app.export" data-shortcut=" ⌘S" onclick="saveReport()"></button></header>
 <main>
-<aside><nav id="tabs"><button>函数</button><button>字符串</button><button>导入</button><button>节区</button></nav>
-<input id="search" placeholder="搜索名称或地址  /" aria-label="搜索名称或地址"><small id="count"></small>
-<div id="columns" hidden><span>Address</span><span title="P 表示函数（Procedure），仅推断边界时留空">Type</span><span>Name</span></div>
+<aside><nav id="tabs"><button data-i18n="functions"></button><button data-i18n="strings"></button><button data-i18n="imports"></button><button data-i18n="sections"></button></nav>
+<input id="search"><small id="count"></small>
+<div id="columns" hidden><span data-i18n="address"></span><span data-i18n="type" data-title="typeHint"></span><span data-i18n="symbolName"></span></div>
 <div id="list"></div></aside>
-<article><div class="bar"><strong id="name"></strong><button>反汇编</button><button>伪代码</button><button>控制流</button></div><div id="info"></div><div id="code"></div></article>
+<article><div class="bar"><strong id="name"></strong><button data-i18n="assembly"></button><button data-i18n="pseudo"></button><button data-i18n="flow"></button></div><div id="info"></div><div id="code"></div></article>
 <aside id="refs"></aside>
 </main>
 <footer id="status"></footer>
+<script type="application/json" id="locales">{"en":{"name":"English","language":"Language","auto":"System default","back":"← Back","previous":"Return to the previous location","entry":"Entry","functions":"Functions","strings":"Strings","imports":"Imports","sections":"Sections","search":"Search by name or address","address":"Address","type":"Type","symbolName":"Name","typeHint":"P marks a procedure. Blank means an inferred boundary.","assembly":"Disassembly","pseudo":"Pseudocode","flow":"Control flow","procedure":"Function","source.inferred":"Inferred boundary","exported":"Exported","count":"Items: {0}","more":"Show more","references":"References","noRefs":"No direct references found","virtual":"Virtual address","offset":"File offset","size":"Size","goCode":"Go to code","goRefs":"Back to function references","aliases":"Original symbols and aliases","calls":"Calls and external jumps","indirect":"Indirect call / jump","libraries":"Linked libraries","notes":"Analysis notes","kind.call":"Call","kind.branch":"Branch","kind.string":"String","kind.true":"True","kind.false":"False","kind.jump":"Jump","kind.next":"Next","loading":"Loading function…","source.symbol":"Symbol table","source.export":"Export table","source.objc":"Objective-C method","source.swift":"Swift symbol","source.table":"Function starts","source.entry":"Entry point","instructions":"Instructions: {0}","blocks":"Basic blocks: {0}","approximation":"Register-level approximation","jumpHint":"Click blue operands to jump","summary":"Functions: {0}  ·  Strings: {1}","status":"Imports: {0}  ·  / Search  ·  Esc Back","single":"Single function export. Only references from this function are included.","focused":"Only matching functions and their references are shown. Function starts: {0}.","swiftMismatch":"Unexpected Swift name count. Original symbols retained.","toolFailed":"{0} could not resolve names. {1}","app.about":"About Analyse","app.hide":"Hide Analyse","app.quit":"Quit Analyse","app.file":"File","app.open":"Open…","app.sample":"Open Example","app.export":"Export HTML…","app.closeWindow":"Close Window","app.edit":"Edit","app.cut":"Cut","app.copy":"Copy","app.paste":"Paste","app.all":"Select All","app.find":"Find Function or Address","app.view":"View","app.zoomIn":"Zoom In","app.zoomOut":"Zoom Out","app.reset":"Actual Size","app.analyze":"Open and Analyze","app.choose":"Select a macOS or iOS app, Mach-O executable, dynamic library or object file","app.noResult":"No analysis result. Check that Xcode Command Line Tools are installed.","app.stopped":"Analysis stopped. Reopen the file.","app.ended":"Analysis session ended. Reopen the file.","app.lead":"Static Mach-O analysis","app.drop":"Drop an app or binary here","app.executable":"Executable","app.openFile":"Open File…","app.local":"Local, read-only analysis","app.cancel":"Cancel","app.release":"Release to import","app.close":"Close","app.arch":"Architecture","app.read":"Reading Mach-O file…","app.exportFn":"Export Function…","app.exportReport":"Export Report…","app.indexed":"On demand","app.boundaries":"Reading function boundaries and symbols…","app.arm":"Indexing ARM64 calls and string references…","app.disassemble":"Disassembling code…","app.index":"Indexing functions and references…","app.flow":"Analyzing functions and control flow…","err.bundle":"Invalid CFBundleExecutable","err.main":"Bundle executable not found","err.plist":"Info.plist not found in bundle","err.path":"Provide a Mach-O file or .app path","err.bounds":"Mach-O data out of bounds","err.truncated":"Incomplete Mach-O data","err.format":"Select a 64-bit Mach-O or universal binary","err.archCount":"Invalid architecture count","err.slice":"Slice exceeds file bounds","err.noArch":"No supported ARM64 or x86_64 slice","err.available":"Available architectures: {0}","err.header":"Mach-O header and slice architectures differ","err.fileType":"Only object files, executables, dynamic libraries and plug-ins are supported","err.commands":"Corrupt load command table","err.length":"Invalid load command length","err.encrypted":"Encrypted code in this slice prevents static disassembly","err.sections":"Section table exceeds load command bounds","err.focus":"--focus requires a Mach-O function starts table","err.metadata":"LLVM could not read Mach-O metadata","err.function":"LLVM could not read the function","err.xcode":"Install Xcode Command Line Tools","err.timeout":"Disassembly timed out after 180 seconds","err.llvm":"LLVM disassembly failed","err.noText":"No __text section to disassemble","err.empty":"No instructions found in __TEXT,__text","err.instructions":"No instructions to disassemble","err.address":"Address outside the code range","err.query":"Invalid query","err.invalid":"Invalid file format"},"zh-Hans":{"name":"简体中文","language":"语言","auto":"跟随系统","back":"← 返回","previous":"返回上一次定位","entry":"入口","functions":"函数","strings":"字符串","imports":"导入","sections":"节区","search":"搜索名称或地址","address":"地址","type":"类型","symbolName":"名称","typeHint":"P 表示函数，仅推断边界时留空","assembly":"反汇编","pseudo":"伪代码","flow":"控制流","procedure":"函数","source.inferred":"推断边界","exported":"已导出","count":"{0} 项","more":"显示更多","references":"引用位置","noRefs":"未发现直接引用","virtual":"虚拟地址","offset":"文件偏移","size":"大小","goCode":"跳转到代码","goRefs":"回到函数引用","aliases":"原始符号与别名","calls":"调用与外部跳转","indirect":"间接调用或跳转","libraries":"依赖库","notes":"分析提示","kind.call":"调用","kind.branch":"分支","kind.string":"字符串","kind.true":"成立","kind.false":"否则","kind.jump":"跳转","kind.next":"继续","loading":"正在读取函数…","source.symbol":"符号表","source.export":"导出表","source.objc":"Objective-C 方法","source.swift":"Swift 符号","source.table":"函数起点表","source.entry":"程序入口","instructions":"{0} 条指令","blocks":"{0} 个基本块","approximation":"伪代码为寄存器级近似","jumpHint":"点击蓝色操作数可跳转","summary":"{0} 个函数  ·  {1} 个字符串","status":"{0} 个导入符号  ·  / 搜索  ·  Esc 返回","single":"已导出单个函数，仅包含当前函数内的引用。","focused":"局部分析，仅显示匹配函数及其中的引用。起点表共 {0} 项。","swiftMismatch":"Swift 名称行数不一致，已保留原始符号","toolFailed":"{0} 未能解析名称，{1}","app.about":"关于 Analyse","app.hide":"隐藏 Analyse","app.quit":"退出 Analyse","app.file":"文件","app.open":"打开…","app.sample":"打开示例","app.export":"导出 HTML…","app.closeWindow":"关闭窗口","app.edit":"编辑","app.cut":"剪切","app.copy":"拷贝","app.paste":"粘贴","app.all":"全选","app.find":"查找函数或地址","app.view":"视图","app.zoomIn":"放大","app.zoomOut":"缩小","app.reset":"实际大小","app.analyze":"打开并分析","app.choose":"选择 macOS / iOS 应用包、Mach-O 程序、动态库或目标文件","app.noResult":"未收到分析结果。请确认已安装 Xcode 命令行工具。","app.stopped":"分析进程已停止，请重新打开文件。","app.ended":"分析会话已结束，请重新打开文件。","app.lead":"Mach-O 静态分析","app.drop":"将应用或二进制文件拖到这里","app.executable":"可执行文件","app.openFile":"打开文件…","app.local":"本地只读分析","app.cancel":"取消","app.release":"松开以导入文件","app.close":"关闭","app.arch":"架构","app.read":"正在读取 Mach-O 文件…","app.exportFn":"导出函数…","app.exportReport":"导出报告…","app.indexed":"按需加载","app.boundaries":"正在读取函数边界和符号名称…","app.arm":"正在索引 ARM64 调用和字符串引用…","app.disassemble":"正在反汇编代码段…","app.index":"正在建立函数与引用索引…","app.flow":"正在分析函数和控制流…","err.bundle":"应用包的 CFBundleExecutable 无效","err.main":"找不到包内主程序","err.plist":"目录中未找到应用包的 Info.plist","err.path":"请输入 Mach-O 文件或 .app 路径","err.bounds":"Mach-O 数据越界","err.truncated":"Mach-O 数据不完整","err.format":"无法识别文件，请选择 64 位 Mach-O 或通用二进制","err.archCount":"架构数量异常","err.slice":"通用二进制切片越界","err.noArch":"没有支持的 ARM64 或 x86_64 切片","err.available":"可选架构为 {0}","err.header":"Mach-O 头与切片架构不一致","err.fileType":"仅支持目标文件、可执行文件、动态库和插件","err.commands":"加载命令表损坏","err.length":"加载命令长度无效","err.encrypted":"此切片含加密代码，无法静态反汇编","err.sections":"节表超出加载命令","err.focus":"--focus 需要 Mach-O 的函数起点表","err.metadata":"LLVM 读取 Mach-O 元数据失败","err.function":"LLVM 读取函数失败","err.xcode":"需要安装 Xcode 命令行工具","err.timeout":"反汇编超时（180 秒）","err.llvm":"LLVM 反汇编失败","err.noText":"此文件没有可反汇编的 __text 代码段","err.empty":"未从 __TEXT,__text 读取到指令","err.instructions":"未找到可反汇编的指令","err.address":"地址不在代码范围内","err.query":"无效的查询","err.invalid":"文件格式错误，无法分析"},"zh-Hant":{"name":"繁體中文","language":"語言","auto":"跟隨系統","back":"← 返回","previous":"回到上一個位置","entry":"入口","functions":"函式","strings":"字串","imports":"匯入","sections":"區段","search":"搜尋名稱或位址","address":"位址","type":"類型","symbolName":"名稱","typeHint":"P 表示函式，僅推斷邊界時留空","assembly":"反組譯","pseudo":"虛擬碼","flow":"控制流程","procedure":"函式","source.inferred":"推斷邊界","exported":"已匯出","count":"{0} 項","more":"顯示更多","references":"參照位置","noRefs":"找不到直接參照","virtual":"虛擬位址","offset":"檔案偏移量","size":"大小","goCode":"跳至程式碼","goRefs":"回到函式參照","aliases":"原始符號與別名","calls":"呼叫與外部跳躍","indirect":"間接呼叫或跳躍","libraries":"相依函式庫","notes":"分析提示","kind.call":"呼叫","kind.branch":"分支","kind.string":"字串","kind.true":"成立","kind.false":"否則","kind.jump":"跳躍","kind.next":"繼續","loading":"正在讀取函式…","source.symbol":"符號表","source.export":"匯出表","source.objc":"Objective-C 方法","source.swift":"Swift 符號","source.table":"函式起點表","source.entry":"程式進入點","instructions":"{0} 條指令","blocks":"{0} 個基本區塊","approximation":"虛擬碼為暫存器層級的近似表示","jumpHint":"按一下藍色運算元即可跳轉","summary":"{0} 個函式  ·  {1} 個字串","status":"{0} 個匯入符號  ·  / 搜尋  ·  Esc 返回","single":"已匯出單一函式，僅包含此函式內的參照。","focused":"局部分析，僅顯示符合的函式及其中的參照。起點表共 {0} 項。","swiftMismatch":"Swift 名稱行數不符，已保留原始符號","toolFailed":"{0} 無法解析名稱，{1}","app.about":"關於 Analyse","app.hide":"隱藏 Analyse","app.quit":"結束 Analyse","app.file":"檔案","app.open":"打開…","app.sample":"打開範例","app.export":"匯出 HTML…","app.closeWindow":"關閉視窗","app.edit":"編輯","app.cut":"剪下","app.copy":"拷貝","app.paste":"貼上","app.all":"全選","app.find":"尋找函式或位址","app.view":"顯示方式","app.zoomIn":"放大","app.zoomOut":"縮小","app.reset":"實際大小","app.analyze":"打開並分析","app.choose":"選擇 macOS 或 iOS 應用程式套件、Mach-O 程式、動態函式庫或目的檔","app.noResult":"未收到分析結果。請確認已安裝 Xcode 命令列工具。","app.stopped":"分析程序已停止，請重新打開檔案。","app.ended":"分析工作階段已結束，請重新打開檔案。","app.lead":"Mach-O 靜態分析","app.drop":"將應用程式或二進位檔案拖到這裡","app.executable":"執行檔","app.openFile":"打開檔案…","app.local":"本機唯讀分析","app.cancel":"取消","app.release":"放開以匯入檔案","app.close":"關閉","app.arch":"架構","app.read":"正在讀取 Mach-O 檔案…","app.exportFn":"匯出函式…","app.exportReport":"匯出報告…","app.indexed":"隨需載入","app.boundaries":"正在讀取函式邊界與符號名稱…","app.arm":"正在索引 ARM64 呼叫與字串參照…","app.disassemble":"正在反組譯程式碼區段…","app.index":"正在建立函式與參照索引…","app.flow":"正在分析函式與控制流程…","err.bundle":"應用程式套件的 CFBundleExecutable 無效","err.main":"找不到套件內的主程式","err.plist":"目錄中找不到套件的 Info.plist","err.path":"請輸入 Mach-O 檔案或 .app 路徑","err.bounds":"Mach-O 資料超出範圍","err.truncated":"Mach-O 資料不完整","err.format":"無法識別檔案，請選擇 64 位元 Mach-O 或通用二進位檔","err.archCount":"架構數量異常","err.slice":"通用二進位檔切片超出範圍","err.noArch":"沒有支援的 ARM64 或 x86_64 切片","err.available":"可用架構為 {0}","err.header":"Mach-O 標頭與切片架構不符","err.fileType":"僅支援目的檔、執行檔、動態函式庫及外掛程式","err.commands":"載入指令表損毀","err.length":"載入指令長度無效","err.encrypted":"此切片包含加密程式碼，無法靜態反組譯","err.sections":"區段表超出載入指令範圍","err.focus":"--focus 需要 Mach-O 的函式起點表","err.metadata":"LLVM 讀取 Mach-O 中繼資料失敗","err.function":"LLVM 讀取函式失敗","err.xcode":"需要安裝 Xcode 命令列工具","err.timeout":"反組譯逾時（180 秒）","err.llvm":"LLVM 反組譯失敗","err.noText":"此檔案沒有可反組譯的 __text 區段","err.empty":"未從 __TEXT,__text 讀取到指令","err.instructions":"找不到可反組譯的指令","err.address":"位址不在程式碼範圍內","err.query":"查詢無效","err.invalid":"檔案格式錯誤，無法分析"},"ja":{"name":"日本語","language":"言語","auto":"システム設定","back":"← 戻る","previous":"前の位置に戻る","entry":"エントリ","functions":"関数","strings":"文字列","imports":"インポート","sections":"セクション","search":"名前またはアドレスで検索","address":"アドレス","type":"種別","symbolName":"名前","typeHint":"P は関数、空欄は推定された境界を示します","assembly":"逆アセンブル","pseudo":"疑似コード","flow":"制御フロー","procedure":"関数","source.inferred":"推定境界","exported":"エクスポート済み","count":"{0} 件","more":"さらに表示","references":"参照元","noRefs":"直接参照なし","virtual":"仮想アドレス","offset":"ファイルオフセット","size":"サイズ","goCode":"コードに移動","goRefs":"関数の参照に戻る","aliases":"元のシンボルと別名","calls":"呼び出しと外部ジャンプ","indirect":"間接呼び出し・ジャンプ","libraries":"依存ライブラリ","notes":"解析メモ","kind.call":"呼び出し","kind.branch":"分岐","kind.string":"文字列","kind.true":"真","kind.false":"偽","kind.jump":"ジャンプ","kind.next":"次へ","loading":"関数を読み込み中…","source.symbol":"シンボル表","source.export":"エクスポート表","source.objc":"Objective-C メソッド","source.swift":"Swift シンボル","source.table":"関数開始位置表","source.entry":"エントリポイント","instructions":"命令数 {0}","blocks":"基本ブロック数 {0}","approximation":"疑似コードはレジスタ単位の近似です","jumpHint":"青いオペランドをクリックして移動","summary":"関数 {0} 件  ·  文字列 {1} 件","status":"インポート {0} 件  ·  / 検索  ·  Esc 戻る","single":"単一関数のエクスポートです。この関数内の参照のみを含みます。","focused":"一致した関数とその中の参照のみ表示します。関数開始位置は全 {0} 件です。","swiftMismatch":"Swift 名の行数が一致しないため元のシンボルを保持しました","toolFailed":"{0} で名前を解決できませんでした。{1}","app.about":"Analyse について","app.hide":"Analyse を隠す","app.quit":"Analyse を終了","app.file":"ファイル","app.open":"開く…","app.sample":"サンプルを開く","app.export":"HTML を書き出す…","app.closeWindow":"ウインドウを閉じる","app.edit":"編集","app.cut":"カット","app.copy":"コピー","app.paste":"ペースト","app.all":"すべてを選択","app.find":"関数またはアドレスを検索","app.view":"表示","app.zoomIn":"拡大","app.zoomOut":"縮小","app.reset":"実際のサイズ","app.analyze":"開いて解析","app.choose":"macOS・iOS アプリ、Mach-O 実行ファイル、動的ライブラリ、オブジェクトファイルを選択","app.noResult":"解析結果がありません。Xcode コマンドラインツールのインストールを確認してください。","app.stopped":"解析が停止しました。ファイルを開き直してください。","app.ended":"解析セッションが終了しました。ファイルを開き直してください。","app.lead":"Mach-O 静的解析","app.drop":"アプリまたはバイナリをここにドロップ","app.executable":"実行ファイル","app.openFile":"ファイルを開く…","app.local":"ローカルでの読み取り専用解析","app.cancel":"キャンセル","app.release":"ドロップして読み込む","app.close":"閉じる","app.arch":"アーキテクチャ","app.read":"Mach-O ファイルを読み込み中…","app.exportFn":"関数を書き出す…","app.exportReport":"レポートを書き出す…","app.indexed":"オンデマンド","app.boundaries":"関数境界とシンボルを読み込み中…","app.arm":"ARM64 呼び出しと文字列参照の索引を作成中…","app.disassemble":"コードを逆アセンブル中…","app.index":"関数と参照の索引を作成中…","app.flow":"関数と制御フローを解析中…","err.bundle":"CFBundleExecutable が無効です","err.main":"バンドル内の実行ファイルがありません","err.plist":"バンドル内に Info.plist がありません","err.path":"Mach-O ファイルまたは .app のパスを指定してください","err.bounds":"Mach-O データが範囲外です","err.truncated":"Mach-O データが不完全です","err.format":"64 ビット Mach-O またはユニバーサルバイナリを選択してください","err.archCount":"アーキテクチャ数が無効です","err.slice":"スライスがファイル範囲外です","err.noArch":"対応する ARM64 または x86_64 スライスがありません","err.available":"利用可能なアーキテクチャは {0} です","err.header":"Mach-O ヘッダーとスライスのアーキテクチャが一致しません","err.fileType":"オブジェクト、実行ファイル、動的ライブラリ、プラグインのみ対応しています","err.commands":"ロードコマンド表が破損しています","err.length":"ロードコマンドの長さが無効です","err.encrypted":"暗号化されたコードを含むため静的逆アセンブルができません","err.sections":"セクション表がロードコマンドの範囲外です","err.focus":"--focus には Mach-O の関数開始位置表が必要です","err.metadata":"LLVM が Mach-O メタデータを読み取れませんでした","err.function":"LLVM が関数を読み取れませんでした","err.xcode":"Xcode コマンドラインツールをインストールしてください","err.timeout":"逆アセンブルがタイムアウトしました（180 秒）","err.llvm":"LLVM の逆アセンブルに失敗しました","err.noText":"逆アセンブル可能な __text セクションがありません","err.empty":"__TEXT,__text に命令がありません","err.instructions":"逆アセンブル可能な命令がありません","err.address":"アドレスがコードの範囲外です","err.query":"無効なクエリです","err.invalid":"ファイル形式が無効です"},"ko":{"name":"한국어","language":"언어","auto":"시스템 설정","back":"← 뒤로","previous":"이전 위치로 돌아가기","entry":"진입점","functions":"함수","strings":"문자열","imports":"가져오기","sections":"섹션","search":"이름 또는 주소 검색","address":"주소","type":"유형","symbolName":"이름","typeHint":"P는 함수이며 추정된 경계는 비워 둡니다","assembly":"디스어셈블리","pseudo":"의사 코드","flow":"제어 흐름","procedure":"함수","source.inferred":"추정 경계","exported":"내보냄","count":"{0}개","more":"더 보기","references":"참조 위치","noRefs":"직접 참조 없음","virtual":"가상 주소","offset":"파일 오프셋","size":"크기","goCode":"코드로 이동","goRefs":"함수 참조로 돌아가기","aliases":"원본 심볼과 별칭","calls":"호출 및 외부 점프","indirect":"간접 호출 또는 점프","libraries":"종속 라이브러리","notes":"분석 참고 사항","kind.call":"호출","kind.branch":"분기","kind.string":"문자열","kind.true":"참","kind.false":"거짓","kind.jump":"점프","kind.next":"계속","loading":"함수 불러오는 중…","source.symbol":"심볼 테이블","source.export":"내보내기 테이블","source.objc":"Objective-C 메서드","source.swift":"Swift 심볼","source.table":"함수 시작 주소표","source.entry":"프로그램 진입점","instructions":"명령어 {0}개","blocks":"기본 블록 {0}개","approximation":"레지스터 수준의 근사 표현","jumpHint":"파란색 피연산자를 클릭하여 이동","summary":"함수 {0}개  ·  문자열 {1}개","status":"가져온 심볼 {0}개  ·  / 검색  ·  Esc 뒤로","single":"단일 함수 내보내기에는 현재 함수의 참조만 포함됩니다.","focused":"일치하는 함수와 해당 함수 내 참조만 표시합니다. 시작 주소는 총 {0}개입니다.","swiftMismatch":"Swift 이름 수가 일치하지 않아 원래 심볼을 유지했습니다","toolFailed":"{0}에서 이름을 확인하지 못했습니다. {1}","app.about":"Analyse 정보","app.hide":"Analyse 가리기","app.quit":"Analyse 종료","app.file":"파일","app.open":"열기…","app.sample":"예제 열기","app.export":"HTML 내보내기…","app.closeWindow":"윈도우 닫기","app.edit":"편집","app.cut":"오려두기","app.copy":"복사하기","app.paste":"붙여넣기","app.all":"전체 선택","app.find":"함수 또는 주소 찾기","app.view":"보기","app.zoomIn":"확대","app.zoomOut":"축소","app.reset":"실제 크기","app.analyze":"열고 분석","app.choose":"macOS 또는 iOS 앱, Mach-O 실행 파일, 동적 라이브러리 또는 오브젝트 파일 선택","app.noResult":"분석 결과가 없습니다. Xcode 명령어 라인 도구 설치를 확인하세요.","app.stopped":"분석이 중지되었습니다. 파일을 다시 여세요.","app.ended":"분석 세션이 종료되었습니다. 파일을 다시 여세요.","app.lead":"Mach-O 정적 분석","app.drop":"앱이나 바이너리 파일을 여기로 드래그하세요","app.executable":"실행 파일","app.openFile":"파일 열기…","app.local":"로컬 읽기 전용 분석","app.cancel":"취소","app.release":"놓아서 가져오기","app.close":"닫기","app.arch":"아키텍처","app.read":"Mach-O 파일 읽는 중…","app.exportFn":"함수 내보내기…","app.exportReport":"보고서 내보내기…","app.indexed":"필요 시 로드","app.boundaries":"함수 경계와 심볼 읽는 중…","app.arm":"ARM64 호출 및 문자열 참조 색인 생성 중…","app.disassemble":"코드 디스어셈블 중…","app.index":"함수 및 참조 색인 생성 중…","app.flow":"함수 및 제어 흐름 분석 중…","err.bundle":"CFBundleExecutable이 잘못되었습니다","err.main":"번들 내 실행 파일을 찾을 수 없습니다","err.plist":"번들에서 Info.plist를 찾을 수 없습니다","err.path":"Mach-O 파일이나 .app 경로를 입력하세요","err.bounds":"Mach-O 데이터가 범위를 벗어났습니다","err.truncated":"Mach-O 데이터가 불완전합니다","err.format":"64비트 Mach-O 또는 유니버설 바이너리를 선택하세요","err.archCount":"아키텍처 수가 잘못되었습니다","err.slice":"슬라이스가 파일 범위를 벗어났습니다","err.noArch":"지원되는 ARM64 또는 x86_64 슬라이스가 없습니다","err.available":"사용 가능한 아키텍처: {0}","err.header":"Mach-O 헤더와 슬라이스 아키텍처가 다릅니다","err.fileType":"오브젝트 파일, 실행 파일, 동적 라이브러리 및 플러그인만 지원됩니다","err.commands":"로드 명령 테이블이 손상되었습니다","err.length":"로드 명령 길이가 잘못되었습니다","err.encrypted":"슬라이스에 암호화된 코드가 있어 정적 디스어셈블이 불가능합니다","err.sections":"섹션 테이블이 로드 명령 범위를 벗어났습니다","err.focus":"--focus에는 Mach-O 함수 시작 주소표가 필요합니다","err.metadata":"LLVM에서 Mach-O 메타데이터 읽기 실패","err.function":"LLVM에서 함수 읽기 실패","err.xcode":"Xcode 명령어 라인 도구를 설치하세요","err.timeout":"디스어셈블 시간 초과(180초)","err.llvm":"LLVM 디스어셈블 실패","err.noText":"디스어셈블할 __text 섹션이 없습니다","err.empty":"__TEXT,__text에서 명령어를 찾지 못했습니다","err.instructions":"디스어셈블할 명령어가 없습니다","err.address":"주소가 코드 범위를 벗어났습니다","err.query":"잘못된 쿼리","err.invalid":"잘못된 파일 형식입니다"},"ru":{"name":"Русский","language":"Язык","auto":"Как в системе","back":"← Назад","previous":"Вернуться к предыдущей позиции","entry":"Вход","functions":"Функции","strings":"Строки","imports":"Импорт","sections":"Секции","search":"Поиск по имени или адресу","address":"Адрес","type":"Тип","symbolName":"Имя","typeHint":"P обозначает функцию. Пустое поле означает предполагаемую границу.","assembly":"Дизассемблер","pseudo":"Псевдокод","flow":"Граф потока","procedure":"Функция","source.inferred":"Предполагаемая граница","exported":"Экспорт","count":"Всего: {0}","more":"Показать ещё","references":"Ссылки","noRefs":"Прямых ссылок нет","virtual":"Виртуальный адрес","offset":"Смещение в файле","size":"Размер","goCode":"Перейти к коду","goRefs":"К ссылкам функции","aliases":"Исходные символы и псевдонимы","calls":"Вызовы и внешние переходы","indirect":"Косвенный вызов или переход","libraries":"Библиотеки","notes":"Примечания","kind.call":"Вызов","kind.branch":"Ветвление","kind.string":"Строка","kind.true":"Истина","kind.false":"Ложь","kind.jump":"Переход","kind.next":"Далее","loading":"Загрузка функции…","source.symbol":"Таблица символов","source.export":"Таблица экспорта","source.objc":"Метод Objective-C","source.swift":"Символ Swift","source.table":"Таблица начал функций","source.entry":"Точка входа","instructions":"Инструкций: {0}","blocks":"Базовых блоков: {0}","approximation":"Приближение на уровне регистров","jumpHint":"Нажмите на синий операнд для перехода","summary":"Функций: {0}  ·  Строк: {1}","status":"Импортировано: {0}  ·  / Поиск  ·  Esc Назад","single":"Экспортирована одна функция. Показаны только ссылки из неё.","focused":"Показаны только найденные функции и ссылки из них. Записей в таблице начал функций: {0}.","swiftMismatch":"Число имён Swift не совпадает. Сохранены исходные символы.","toolFailed":"Не удалось определить имена с помощью {0}. {1}","app.about":"Об Analyse","app.hide":"Скрыть Analyse","app.quit":"Завершить Analyse","app.file":"Файл","app.open":"Открыть…","app.sample":"Открыть пример","app.export":"Экспорт HTML…","app.closeWindow":"Закрыть окно","app.edit":"Правка","app.cut":"Вырезать","app.copy":"Скопировать","app.paste":"Вставить","app.all":"Выбрать всё","app.find":"Найти функцию или адрес","app.view":"Вид","app.zoomIn":"Увеличить","app.zoomOut":"Уменьшить","app.reset":"Фактический размер","app.analyze":"Открыть и проанализировать","app.choose":"Выберите приложение macOS или iOS, исполняемый файл Mach-O, динамическую библиотеку или объектный файл","app.noResult":"Нет результатов анализа. Проверьте установку инструментов командной строки Xcode.","app.stopped":"Анализ остановлен. Откройте файл заново.","app.ended":"Сеанс анализа завершён. Откройте файл заново.","app.lead":"Статический анализ Mach-O","app.drop":"Перетащите сюда приложение или двоичный файл","app.executable":"Исполняемый файл","app.openFile":"Открыть файл…","app.local":"Локальный анализ без записи","app.cancel":"Отмена","app.release":"Отпустите для импорта","app.close":"Закрыть","app.arch":"Архитектура","app.read":"Чтение файла Mach-O…","app.exportFn":"Экспорт функции…","app.exportReport":"Экспорт отчёта…","app.indexed":"По запросу","app.boundaries":"Чтение границ функций и символов…","app.arm":"Индексация вызовов ARM64 и ссылок на строки…","app.disassemble":"Дизассемблирование кода…","app.index":"Индексация функций и ссылок…","app.flow":"Анализ функций и потока управления…","err.bundle":"Недопустимое значение CFBundleExecutable","err.main":"Исполняемый файл в пакете не найден","err.plist":"В пакете нет Info.plist","err.path":"Укажите путь к файлу Mach-O или .app","err.bounds":"Данные Mach-O за пределами файла","err.truncated":"Неполные данные Mach-O","err.format":"Выберите 64-битный Mach-O или универсальный двоичный файл","err.archCount":"Неверное число архитектур","err.slice":"Срез выходит за границы файла","err.noArch":"Нет поддерживаемого среза ARM64 или x86_64","err.available":"Доступные архитектуры: {0}","err.header":"Архитектуры заголовка Mach-O и среза различаются","err.fileType":"Поддерживаются только объектные и исполняемые файлы, динамические библиотеки и плагины","err.commands":"Повреждена таблица команд загрузки","err.length":"Неверная длина команды загрузки","err.encrypted":"Срез содержит зашифрованный код. Статическое дизассемблирование невозможно.","err.sections":"Таблица секций выходит за границы команды загрузки","err.focus":"Для --focus требуется таблица начал функций Mach-O","err.metadata":"LLVM не удалось прочитать метаданные Mach-O","err.function":"LLVM не удалось прочитать функцию","err.xcode":"Установите инструменты командной строки Xcode","err.timeout":"Истекло время дизассемблирования (180 с)","err.llvm":"Ошибка дизассемблирования LLVM","err.noText":"Нет секции __text для дизассемблирования","err.empty":"В __TEXT,__text нет инструкций","err.instructions":"Нет инструкций для дизассемблирования","err.address":"Адрес вне диапазона кода","err.query":"Неверный запрос","err.invalid":"Неверный формат файла"}}</script>
 
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
+const labels=JSON.parse($("locales").textContent);
+const root=document.documentElement;
+const preferenceKey="analyse.language:"+location.pathname;
+let language="en",refreshLanguage=null;
+function tr(key,...args){
+  const text=labels[language][key]??labels.en[key]??key;
+  return text.replace(/\{(\d+)\}/g,(_,i)=>args[i]);
+}
+function browserLanguage(){
+  const parts=navigator.language.toLowerCase().replaceAll("_","-").split("-");
+  if(parts[0]==="zh"){
+    return !parts.includes("hans")&&parts.some(p=>["hant","tw","hk","mo"].includes(p))?"zh-Hant":"zh-Hans";
+  }
+  return Object.hasOwn(labels,parts[0])?parts[0]:"en";
+}
+// 桌面版从原生偏好设置读取语言。独立报告即使无法访问本地存储也可以切换。
+function setLanguage(choice,system=browserLanguage()){
+  if(!Object.hasOwn(labels,choice))choice="auto";
+  language=choice==="auto"?system:choice;
+  root.lang=language;
+  for(const select of document.querySelectorAll(".language")){
+    select.replaceChildren(new Option(tr("auto"),"auto"),
+      ...Object.entries(labels).map(([code,table])=>new Option(table.name,code)));
+    select.value=choice;select.setAttribute("aria-label",tr("language"));select.title=tr("language");
+    select.onchange=()=>{
+      if(window.desktopLanguage){window.desktopLanguage(select.value);return}
+      try{localStorage.setItem(preferenceKey,select.value)}catch{}
+      setLanguage(select.value);
+    };
+  }
+  for(const node of document.querySelectorAll("[data-i18n]"))node.textContent=tr(node.dataset.i18n);
+  for(const node of document.querySelectorAll("[data-title]"))node.title=tr(node.dataset.title)+(node.dataset.shortcut||"");
+  for(const node of document.querySelectorAll("[data-aria]"))node.setAttribute("aria-label",tr(node.dataset.aria));
+  $("search").placeholder=tr("search")+"  /";
+  $("search").setAttribute("aria-label",tr("search"));
+  refreshLanguage?.();
+}
 function mount(data){
 const hex=n=>n==null?"—":"0x"+n.toString(16);
 const funcs=new Map(data.functions.map(f=>[f.address,f]));
@@ -190,7 +242,7 @@ function functionList(items,hit,addr,reveal){
       const address=hex(obj.address), type=obj.source==="inferred"?"":"P";
       const b=button(rows,null,()=>go(obj===hit?addr:obj.address),"function-row"+(obj===fn?" active":""));
       el("span",b,address);el("span",b,type);el("span",b,obj.name);
-      b.title=[address,type?"函数":"推断边界",obj.exported?"导出":"",obj.name].filter(Boolean).join("  ·  ");
+      b.title=[address,tr(type?"procedure":"source.inferred"),obj.exported?tr("exported"):"",obj.name].filter(Boolean).join("  ·  ");
       if(obj===fn)b.setAttribute("aria-current","true");
     }
     panel.style.setProperty("--before",start*rowHeight+"px");
@@ -212,7 +264,7 @@ function sidebar(reveal=false){
   const addr=tab===0&&/^(0x)?[\da-f]+$/i.test(q)?parseInt(q,16):null;
   const hit=addr==null?null:owner(addr);
   if(hit&&!items.includes(hit))items.unshift(hit);
-  $("count").textContent=items.length+" 项";
+  $("count").textContent=tr("count",items.length);
   panel.onscroll=null;
   $("columns").hidden=tab!==0;
   panel.classList.toggle("functions",tab===0);
@@ -227,7 +279,7 @@ function sidebar(reveal=false){
       if(obj.address!=null)el("small",b,hex(obj.address));
     }
     used+=250;
-    if(used<items.length)button(panel,"显示更多",e=>{e.currentTarget.remove();more()},"item");
+    if(used<items.length)button(panel,tr("more"),e=>{e.currentTarget.remove();more()},"item");
   }
   more();
 }
@@ -236,38 +288,41 @@ function references(){
   const title=t=>el("h3",box,t);
   const text=t=>el("pre",box,t);
   function sources(list=[]){
-    title("引用位置  ·  "+list.length);
-    if(!list.length)text("未发现直接引用");
+    title(tr("references")+"  ·  "+list.length);
+    if(!list.length)text(tr("noRefs"));
     for(const r of list){
       const b=button(box,funcs.get(r.function).name,()=>go(r.at),"item");
-      el("small",b,hex(r.at)+"  "+r.kind);
+      el("small",b,hex(r.at)+"  "+tr("kind."+r.kind));
     }
   }
   if(detail){
     const {t,obj}=detail;
     title(tabs[t].textContent);text(obj.value??obj.name);
     if(t===3){
-      text(obj.segment+"\n虚拟地址 "+hex(obj.address)+"\n文件偏移 "+hex(obj.offset)+"\n大小 "+obj.size+" B");
-      if(owner(obj.address))button(box,"跳转到代码",()=>go(obj.address),"item");
+      text([obj.segment,tr("virtual")+" "+hex(obj.address),tr("offset")+" "+hex(obj.offset),tr("size")+" "+obj.size+" B"].join("\n"));
+      if(owner(obj.address))button(box,tr("goCode"),()=>go(obj.address),"item");
     }else{
       if(t===1)text(obj.section+"  "+hex(obj.address));
       sources(t===1?incoming.get(obj.address):named.get(obj.name)?.filter(r=>r.kind!=="string"));
     }
-    button(box,"回到函数引用",()=>{detail=null;references();sidebar()},"item");
+    button(box,tr("goRefs"),()=>{detail=null;references();sidebar()},"item");
   }else{
-    if(fn.aliases?.length){title("原始符号与别名");for(const name of fn.aliases)text(name)}
+    if(fn.aliases?.length){title(tr("aliases"));for(const name of fn.aliases)text(name)}
     sources(incoming.get(fn.address));
     const refs=outgoing.get(fn.address)||[];
-    for(const [label,filter] of [["调用与外部跳转",r=>r.kind==="call"||(r.kind==="jump"&&owner(r.to)!==fn)],["字符串",r=>r.kind==="string"]]){
+    for(const [label,filter] of [[tr("calls"),r=>r.kind==="call"||(r.kind==="jump"&&owner(r.to)!==fn)],[tr("strings"),r=>r.kind==="string"]]){
       const rows=refs.filter(filter);title(label+"  ·  "+rows.length);
       for(const r of rows){
-        const b=button(box,r.name??(r.to!=null?hex(r.to):"间接调用 / 跳转"),()=>go(r.at),"item");
+        const b=button(box,r.name??(r.to!=null?hex(r.to):tr("indirect")),()=>go(r.at),"item");
         el("small",b,hex(r.at));
       }
     }
   }
-  if(data.libraries.length){title("依赖库");for(const l of data.libraries)text(l)}
-  if(data.warnings){title("分析提示");text(data.warnings)}
+  if(data.libraries.length){title(tr("libraries"));for(const l of data.libraries)text(l)}
+  if(data.warnings||data.warningParts){
+    title(tr("notes"));
+    text(data.warningParts?.map(part=>Array.isArray(part)?tr(...part):part).join("\n")??data.warnings);
+  }
   box.scrollTop=0;
 }
 function listing(box){
@@ -308,7 +363,7 @@ function graph(box){
       if(b.edges.length){
         const links=el("div",node);
         for(const edge of b.edges){
-          const label={true:"成立",false:"否则",jump:"跳转",next:"继续"}[edge.kind];
+          const label=tr("kind."+edge.kind);
           button(links,label+" ↗",()=>go(edge.to)).style.color=color(edge.kind);
           queue.push([byAddr.get(edge.to),depth+1]);
         }
@@ -351,9 +406,9 @@ async function draw(){
   const ticket=++serial;
   if(data.indexed && loaded!==fn){
     $("name").textContent=fn.name;
-    $("code").textContent="正在读取函数…";
+    $("code").textContent=tr("loading");
     const result=await queryBackend({fn:fn.address});
-    if(ticket!==serial)return;
+    if(ticket!==serial||result.cancelled)return;
     if(result.error){$("code").textContent=result.error;if(window.desktopError)window.desktopError(result.error);return}
     if(loaded){
       delete loaded.blocks;delete loaded.instructions;
@@ -365,9 +420,10 @@ async function draw(){
   if(window.desktopReady)window.desktopReady(data,fn,outgoing.get(fn.address)||[]);
   sidebar(true);references();
   $("name").textContent=fn.name;
-  const source={symbol:"符号表",export:"导出表",objc:"Objective-C 方法",swift:"Swift 符号",
-    table:"函数起点表",entry:"程序入口",inferred:"推断边界"}[fn.source];
-  $("info").textContent=[hex(fn.address),source,fn.instructions.length+" 条指令",fn.blocks.length+" 个基本块",mode?"伪代码为寄存器级近似":"点击蓝色操作数可跳转"].join("   ·   ");
+  const source=tr("source."+fn.source);
+  $("info").textContent=[hex(fn.address),source,tr("instructions",fn.instructions.length),tr("blocks",fn.blocks.length),
+    tr(mode?"approximation":"jumpHint")].join("   ·   ");
+  $("info").title=$("info").textContent;
   modes.forEach((b,j)=>b.classList.toggle("active",j===mode));
   const box=$("code");box.replaceChildren();box.scrollTo(0,0);
   if(mode===2)graph(box);else listing(box);
@@ -376,7 +432,19 @@ async function draw(){
   else if(mode===2)box.scrollLeft=(box.scrollWidth-box.clientWidth)/2;
 }
 $("file").textContent=data.file;$("arch").textContent="Mach-O  /  "+data.arch;
-$("status").textContent=data.functions.length+" 个函数  ·  "+data.strings.length+" 个字符串  ·  "+data.imports.length+" 个导入符号  ·  / 搜索  ·  Esc 返回";
+function status(){
+  $("status").textContent=(data.indexed?tr("app.indexed")+"  ·  ":"")+
+    tr("summary",data.functions.length,data.strings.length)+"  ·  "+tr("status",data.imports.length);
+}
+// 在原会话中刷新文字，保留搜索、导航栈和已加载的函数，避免重复查询后端。
+refreshLanguage=()=>{
+  status();
+  if(data.indexed&&loaded!==fn){$("code").textContent=tr("loading");return}
+  const box=$("code"),top=box.scrollTop,left=box.scrollLeft;
+  draw();
+  box.scrollTo(left,top);
+};
+status();
 tabs.forEach((b,j)=>b.onclick=()=>{tab=j;detail=null;$("search").value="";sidebar();references()});
 modes.forEach((b,j)=>b.onclick=()=>{mode=j;draw()});
 $("search").oninput=()=>sidebar();
@@ -402,21 +470,33 @@ document.onkeydown=e=>{
 };
 draw();
 }
-if($("data"))mount(JSON.parse($("data").textContent));
+if($("data")){
+  let initial=root.dataset.language;
+  try{initial=localStorage.getItem(preferenceKey)||initial}catch{}
+  setLanguage(initial);
+  mount(JSON.parse($("data").textContent));
+}
 </script>
 <script>const send=(op,body={})=>window.webkit.messageHandlers.host.postMessage({op,...body});
 const pending=[];
-let session=null;
+let session=null,phase="app.read";
+window.desktopLanguage=choice=>send("language",{choice});
+function applyDesktopLanguage({choice,system}){
+  setLanguage(choice,system);
+  $("phase").textContent=tr(phase);
+  $("welcome").style.visibility="visible";
+}
 function queryBackend(request){
-  return new Promise(resolve=>{pending.push(resolve);send("query",{request})});
+  return new Promise(resolve=>{pending.push(resolve);send("query",{request:{...request,language}})});
 }
 function errorMessage(message){
   $("problem").querySelector("span").textContent=message;
   $("problem").hidden=false;
 }
 function start(name){
-  while(pending.length)pending.shift()({error:"已取消"});
-  $("busy").hidden=false;$("target").textContent=name;$("phase").textContent="正在读取 Mach-O 文件…";
+  while(pending.length)pending.shift()({cancelled:true});
+  refreshLanguage=null;phase="app.read";
+  $("busy").hidden=false;$("target").textContent=name;$("phase").textContent=tr(phase);
   $("problem").hidden=true;$("drag").hidden=true;
   $("welcome").hidden=false;session=null;document.onkeydown=null;
   for(const id of ["code","list","refs"])$(id).replaceChildren();
@@ -424,7 +504,7 @@ function start(name){
 function receive(text){
   // 从标准输出按行读取消息，所有目标文件内容都作为数据处理。
   const msg=JSON.parse(text);
-  if(msg.progress){$("phase").textContent=msg.progress;return}
+  if(msg.progress){phase=msg.progressKey;$("phase").textContent=tr(phase);return}
   if(pending.length){pending.shift()(msg);return}
   if(msg.error){$("busy").hidden=true;errorMessage(msg.error);return}
   if(msg.data){
@@ -440,9 +520,7 @@ window.desktopReady=(data,fn,refs)=>{
   session={data,fn,refs};
   $("welcome").hidden=$("busy").hidden=true;
   $("name").title=fn.name;
-  $("export").textContent=data.indexed?"导出函数…":"导出报告…";
-  if(data.indexed&&!$("status").textContent.startsWith("按需加载"))
-    $("status").textContent="按需加载  ·  "+$("status").textContent;
+  $("export").textContent=tr(data.indexed?"app.exportFn":"app.exportReport");
 };
 function saveReport(){
   if(!session)return;
@@ -451,7 +529,7 @@ function saveReport(){
   let report=data;
   if(data.indexed){
     report={...data,indexed:false,functions:[fn],entry:fn.address,references:refs,
-      warnings:"已导出单个函数，仅包含当前函数内的引用。"};
+      warningParts:[["single"],...(data.warningParts??(data.warnings?[data.warnings]:[]))]};
   }
   send("save",{json:JSON.stringify(report)});
 }

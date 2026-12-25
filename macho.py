@@ -7,6 +7,8 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+from i18n import tr
+
 FAT = {b"\xca\xfe\xba\xbe": ">IIIII", b"\xca\xfe\xba\xbf": ">IIQQII",
        b"\xbe\xba\xfe\xca": "<IIIII", b"\xbf\xba\xfe\xca": "<IIQQII"}
 
@@ -22,24 +24,24 @@ def executable(path):
                 info = plistlib.load(f)
             name = info.get("CFBundleExecutable") if isinstance(info, dict) else None
             if not isinstance(name, str) or Path(name).name != name or not name:
-                raise ValueError("应用包的 CFBundleExecutable 无效")
+                raise ValueError(tr("err.bundle"))
             binary = (path / folder / name).resolve()
             if path not in binary.parents or not binary.is_file():
-                raise ValueError("找不到包内主程序")
+                raise ValueError(tr("err.main"))
             return binary
-        raise ValueError("目录中未找到应用包的 Info.plist")
+        raise ValueError(tr("err.plist"))
     if not path.is_file():
-        raise ValueError("请输入 Mach-O 文件或 .app 路径")
+        raise ValueError(tr("err.path"))
     return path
 
 
 def read_at(f, pos, size, end):
     if pos < 0 or size < 0 or pos + size > end:
-        raise ValueError("Mach-O 数据越界")
+        raise ValueError(tr("err.bounds"))
     f.seek(pos)
     data = f.read(size)
     if len(data) != size:
-        raise ValueError("Mach-O 数据不完整")
+        raise ValueError(tr("err.truncated"))
     return data
 
 
@@ -58,18 +60,18 @@ def slices(f, size):
         arch = architecture(*struct.unpack("<II", read_at(f, 4, 8, size)))
         return {arch: (0, size)} if arch else {}
     if magic not in FAT:
-        raise ValueError("无法识别文件，请选择 64 位 Mach-O 或通用二进制")
+        raise ValueError(tr("err.format"))
     fmt = FAT[magic]
     count, = struct.unpack(fmt[0] + "I", read_at(f, 4, 4, size))
     step = struct.calcsize(fmt)
     if count > 128:
-        raise ValueError("架构数量异常")
+        raise ValueError(tr("err.archCount"))
     result = {}
     for i in range(count):
         cpu, subtype, start, length, *_ = struct.unpack(fmt, read_at(f, 8 + step*i, step, size))
         arch = architecture(cpu, subtype)
         if start < 8 + count*step or length < 32 or start + length > size:
-            raise ValueError("通用二进制切片越界")
+            raise ValueError(tr("err.slice"))
         if arch:
             result[arch] = start, length
     return result
@@ -79,41 +81,41 @@ def layout(path, requested=None):
     with path.open("rb") as f:
         choices = slices(f, path.stat().st_size)
         if not choices:
-            raise ValueError("没有支持的 ARM64 或 x86_64 切片")
+            raise ValueError(tr("err.noArch"))
         host = platform.machine()
         # 在仅有两个 arm64e 变体的系统程序中，默认展示 x1，仍可显式切换。
         arch = requested or next((a for a in (host, "arm64e.x1", "arm64e") if a in choices),
                                  next(iter(choices)))
         if arch not in choices:
-            raise ValueError("可选架构为 " + ", ".join(choices))
+            raise ValueError(tr("err.available", ", ".join(choices)))
         base, size = choices[arch]
         end = base + size
         magic, cpu, sub, kind, count, length, _, _ = struct.unpack("<8I", read_at(f, base, 32, end))
         if magic != 0xfeedfacf or architecture(cpu, sub) != arch:
-            raise ValueError("Mach-O 头与切片架构不一致")
+            raise ValueError(tr("err.header"))
         if kind not in (1, 2, 6, 8):
-            raise ValueError("仅支持目标文件、可执行文件、动态库和插件")
+            raise ValueError(tr("err.fileType"))
         sections, strings = [], []
         pos, limit = base + 32, base + 32 + length
         if limit > end or count > length // 8:
-            raise ValueError("加载命令表损坏")
+            raise ValueError(tr("err.commands"))
         entry_offset = text_base = None
         for _ in range(count):
             cmd, n = struct.unpack("<II", read_at(f, pos, 8, limit))
             if n < 8 or pos + n > limit:
-                raise ValueError("加载命令长度无效")
+                raise ValueError(tr("err.length"))
             if cmd == 0x80000028:  # LC_MAIN
                 entry_offset, = struct.unpack("<Q", read_at(f, pos+8, 8, pos+n))
             if cmd == 0x2c:
                 if struct.unpack("<I", read_at(f, pos+16, 4, pos+n))[0]:
-                    raise ValueError("此切片含加密代码，无法静态反汇编")
+                    raise ValueError(tr("err.encrypted"))
             if cmd == 0x19:  # LC_SEGMENT_64
                 seg, vm, _, offset, _, _, _, total, _ = struct.unpack(
                     "<16s4Q4I", read_at(f, pos+8, 64, pos+n))
                 if seg.rstrip(b"\0") == b"__TEXT":
                     text_base = vm - offset
                 if total * 80 + 72 > n:
-                    raise ValueError("节表超出加载命令")
+                    raise ValueError(tr("err.sections"))
                 for i in range(total):
                     raw = read_at(f, pos+72+i*80, 80, pos+n)
                     name, segment, addr, length, off, _, _, _, flags = struct.unpack_from("<16s16s2Q5I", raw)
@@ -135,7 +137,7 @@ def layout(path, requested=None):
 def _focus_output(stream, terms, starts, matched):
     # 复用函数目录，按完整函数匹配，避免把数百万条指令都建成 Python 对象。
     if not starts:
-        raise ValueError("--focus 需要 Mach-O 的函数起点表")
+        raise ValueError(tr("err.focus"))
     stream.seek(0)
     keywords = [term.encode().lower() for term in terms if not re.fullmatch(r"0[xX][\da-fA-F]+", term)]
     addresses = {int(term, 16) for term in terms if re.fullmatch(r"0[xX][\da-fA-F]+", term)}
@@ -201,7 +203,7 @@ def read_metadata(path, arch):
                           text=True, errors="replace", timeout=60)
     # 有些版本的 llvm-objdump 在切片不存在时仍返回 0。
     if proc.returncode or "does not contain architecture:" in proc.stderr:
-        raise ValueError(proc.stderr.strip()[:500] or "LLVM 读取 Mach-O 元数据失败")
+        raise ValueError(proc.stderr.strip()[:500] or tr("err.metadata"))
     return proc.stdout, proc.stderr.strip()
 
 
@@ -211,7 +213,7 @@ def arm64_range(path, start, end):
                "--start-address="+hex(start), "--stop-address="+hex(end), str(path)]
     proc = subprocess.run(command, capture_output=True, text=True, errors="replace", timeout=30)
     if proc.returncode:
-        raise ValueError(proc.stderr.strip()[:500] or "LLVM 读取函数失败")
+        raise ValueError(proc.stderr.strip()[:500] or tr("err.function"))
     lines = ["(__TEXT,__text) section"]
     for line in proc.stdout.splitlines():
         match = re.match(r"^\s*([\da-fA-F]+):\s+([\da-fA-F]{8}|(?:[\da-fA-F]{2} ){3}[\da-fA-F]{2})\s+(.+)", line)
@@ -238,14 +240,13 @@ def disassemble(path, arch, focus=None, starts=None, matched=None):
                                       text=True, errors="replace", timeout=180)
                 if not proc.returncode:
                     output, total = _focus_output(stream, focus, starts, matched or set())
-                    return output, ("局部分析，仅显示匹配函数及其中的引用。起点表共 %d 项。%s" %
-                                    (total, proc.stderr.strip()))
+                    return output, [("focused", total), proc.stderr.strip()]
         else:
             proc = subprocess.run(command, capture_output=True, text=True, errors="replace", timeout=180)
     except FileNotFoundError as exc:
-        raise ValueError("需要安装 Xcode 命令行工具") from exc
+        raise ValueError(tr("err.xcode")) from exc
     except subprocess.TimeoutExpired as exc:
-        raise ValueError("反汇编超时（180 秒）") from exc
+        raise ValueError(tr("err.timeout")) from exc
     if proc.returncode:
-        raise ValueError("LLVM 反汇编失败 " + proc.stderr.strip()[:500])
-    return proc.stdout, proc.stderr.strip()
+        raise ValueError(tr("err.llvm") + " " + proc.stderr.strip()[:500])
+    return proc.stdout, [proc.stderr.strip()]
