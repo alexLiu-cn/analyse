@@ -1,0 +1,8 @@
+# 搜索时跳过构建目录和应用包中的源码副本
+/build/
+/Analyse.app/
+
+# Python 缓存和 macOS 目录元数据
+__pycache__/
+*.pyc
+.DS_Store
