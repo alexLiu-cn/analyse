@@ -15,20 +15,22 @@ Choose 简体中文 (`zh-Hans`), 繁體中文 (`zh-Hant`), English (`en`), 日�
 
 ## Desktop
 
-Open **Analyse.app** from Finder. Try **Open Example**, press **⌘O** or drop a file onto the window. When opening an app bundle, Analyse locates the main executable.
+The desktop app uses AppKit and WebKit and requires system Python 3 and the Xcode tools. Run these commands from the project root to build and launch it.
+
+```sh
+python3 -B desktop/build.py
+open ./Analyse.app
+```
+
+After building, you can double-click **Analyse.app** in the project root in Finder. Rebuild after changing the Python code, UI or translation resources.
+
+Try **Open Example**, press **⌘O** or drop a file onto the window. When opening an app bundle, Analyse locates the main executable.
 
 - Press **⌘F** to search by name, symbol, alias or hexadecimal instruction address. Press Return to navigate and Esc to go back.
 - Browse functions, strings, imports and sections on the left. The function list is ordered by address. A P in the Type column marks a known function start. An empty cell indicates an inferred boundary. Hover to see the full name and export status.
 - Use the center pane for disassembly, register-level pseudocode and control flow. The right pane shows references and linked libraries. Switching architecture starts a new analysis.
 - For code sections larger than 256 KiB the app loads functions on demand. For linked ARM64 images above 4 MiB, the app indexes calls, jumps and common string references directly from machine code. Other on-demand sessions use a temporary disassembly file. Temporary files are released when the session ends.
 - Press **⌘S** to save a standalone HTML report. On-demand sessions export the current function and global metadata. Smaller files export the full analysis.
-
-Rebuild after changing the UI, translation resources or Python code. The desktop app uses AppKit, WebKit, system Python 3 and the Xcode tools.
-
-```sh
-python3 -B desktop/build.py
-open ./Analyse.app
-```
 
 ## Command line
 
